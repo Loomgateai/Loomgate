@@ -36,6 +36,13 @@ window.SITE_CONFIG = {
   mainnetRpc: '',
   liveBackups: true,
 
+  /* ---- Connect wallet window -----------------------------------------
+     A Project ID from https://dashboard.reown.com turns on the “Connect
+     wallet” window, which links wallet apps through WalletConnect. In that
+     dashboard, add your domain to the project’s allowed domains. The ID is
+     public by design. While it is empty, only the browser’s own wallet is used. */
+  walletConnectProjectId: 'cfffddc752ae67f4b88fc74f35f8978f',
+
   /* ---- Operator details (shown on the legal pages) ---------------------
      Legal pages are marked "Draft" while companyName is empty, or while
      formEndpoint and contactEmail are both empty. */

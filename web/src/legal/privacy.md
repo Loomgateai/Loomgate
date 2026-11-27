@@ -16,6 +16,7 @@ It covers visitors to this website, users of the web app and people who contact 
 | Data | Details | Where it goes |
 | Enquiry details | Name, email, company, topic and message | To us or our form provider when you send a contact form, or to X when you write to us there |
 | Wallet address | The public address you connect | Shown in your browser and used in requests to the network |
+| Linked wallet app | Public address, connection events, IP address and device details, only if you use the wallet window | Reown (WalletConnect) |
 | Saved settings | The vault you last opened and your risk confirmation | Stored in your browser only |
 | Chain data | Addresses, amounts, names and notes you write | Published permanently on a public blockchain |
 | Technical logs | IP address, browser type, time and page requested | Recorded by the hosting provider and by network endpoints you reach |
@@ -23,7 +24,10 @@ It covers visitors to this website, users of the web app and people who contact 
 The app never asks for a private key or recovery phrase. Please do not send identity numbers, health information, financial account details or passwords through the form.
 
 ## Network requests
-When you open pages that show network status, your browser contacts Robinhood Chain’s public endpoint and, if it does not answer, public endpoints run by PublicNode and dRPC. Each endpoint it contacts can see your IP address. When you use the app, your wallet and its network provider handle your requests.
+When you open pages that show network status, your browser contacts Robinhood Chain’s public endpoint and, if it does not answer, public endpoints run by PublicNode and dRPC. Each endpoint it contacts can see your IP address. When you use the app with your browser’s own wallet, that wallet and its network provider handle your requests.
+
+## Linking a wallet app
+If the “Connect wallet” window is offered and you use it, your browser loads software made by Reown (WalletConnect) from this website and then contacts Reown’s servers. They receive your IP address, browser and device details, this site’s address and, once a wallet connects, its public address, including in connection events that the software sends. Requests to your wallet travel through the WalletConnect relay, encrypted between this site and your wallet. While linked, the app reads the chain through Robinhood Chain’s public endpoint. Reown handles this data under [its own privacy policy](https://reown.com/privacy-policy). Your browser does not load this software unless you use the window or return with a saved link.
 
 ## Public chain data
 A blockchain is public and permanent. We cannot change or delete what has been written to it. Do not put personal or confidential details in agent names, payee names or payment notes.
@@ -40,10 +44,11 @@ If you connect an assistant through the connector, the rules, addresses, amounts
 We do not sell personal data, and we do not use your enquiry to train AI models.
 
 ## Cookies and device storage
-The website’s code sets no cookies and runs no analytics or advertising trackers. The app saves a few settings in your browser: your network choice, vault addresses and your risk confirmation. See the [cookie notice](#/cookies).
+The website’s code sets no cookies and runs no advertising trackers. The app saves a few settings in your browser: vault addresses, your risk confirmation and, if you link a wallet app, the data that keeps that link. See the [cookie notice](#/cookies).
 
 ## Who receives data
 - Providers who host the website, deliver form messages or provide our email, listed under [sub-processors](#/subprocessors)
+- Reown (WalletConnect), if you link a wallet app
 - Professional advisers who are bound by confidentiality
 - Authorities, where the law requires it
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Optional **Connect wallet** window (Reown AppKit, WalletConnect) that links wallet apps, switched on by `walletConnectProjectId` in `docs/config.js`, with Robinhood Wallet listed first
+- "Use another wallet" and "Disconnect"
+
+### Fixed
+
+- A wallet that never answers a network change no longer leaves the app waiting: it watches the network, stops after a while and shows how to add the network by hand
+
 ## 0.2.0 (2026-11-28)
 
 First public version.

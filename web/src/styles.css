@@ -833,6 +833,9 @@ a.btn[download]{text-align:center}
 .form > .more{display:flex;justify-content:center;width:max-content;max-width:100%;margin:18px auto 0}
 .wallets{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .wallets + p{margin-top:12px}
+.others{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.nethelp{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.nethelp .kv code{overflow-wrap:anywhere}
 #netnote:empty,.dl-note:empty{display:none}
 #netnote{text-transform:none;letter-spacing:0;font-size:13px;line-height:1.55;color:var(--ink-2)}
 .dl-note{font-size:13px;color:var(--ink-2);margin-top:10px}

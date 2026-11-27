@@ -1,0 +1,13 @@
+wallet-window.js is built from web/vendor/wc-entry.js (npm run build:wallet).
+It contains Reown AppKit and WalletConnect libraries, which are NOT covered by this
+project's MIT licence.
+
+Portions © 2025 Reown, Inc. All Rights Reserved
+
+Licences:
+  LICENSE-reown-appkit.md   Reown Community License Agreement (@reown/appkit)
+  LICENSE-walletconnect.md  licence shipped with @walletconnect/ethereum-provider
+
+The same file also contains other open source packages (viem, Lit and others).
+Their notices are kept at the end of wallet-window.js, and their versions are
+locked in package-lock.json.

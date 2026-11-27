@@ -36,27 +36,126 @@ async function rpc(url, method, params = []) {
   } finally { clearTimeout(timer); }
 }
 
-/* ---- wallet (EIP-1193, with EIP-6963 discovery as a fallback) */
+/* ---- wallet: the browser’s own wallet (EIP-1193, with EIP-6963 discovery as a fallback), or a wallet app linked
+   through WalletConnect when config.js holds a Reown Project ID */
 let announced = null;
 addEventListener('eip6963:announceProvider', e => { if (!announced && e.detail && e.detail.provider) announced = e.detail.provider; });
 try { dispatchEvent(new Event('eip6963:requestProvider')); } catch (e) { /* older browser */ }
-const wallet = () => window.ethereum || announced;
+const injected = () => window.ethereum || announced;
+let linked = null;                                      // a wallet app, once it approves the connection
+const wallet = () => linked || injected();
 const ask = (method, params) => {
   const w = wallet();
   if (!w) return Promise.reject(new Error('NO_WALLET'));
   return w.request(params === undefined ? { method } : { method, params });
 };
 
+/* ---- network changes */
+const pause = ms => new Promise(ok => setTimeout(ok, ms));
+/* a promise that gives up: rejects with the given words if nothing happens in time */
+const within = (promise, ms, words) => new Promise((ok, fail) => {
+  const timer = setTimeout(() => fail(plainError(words)), ms);
+  promise.then(v => { clearTimeout(timer); ok(v); }, e => { clearTimeout(timer); fail(e); });
+});
+async function walletOn(net) {
+  try { return Number(await within(ask('eth_chainId'), 3000, 'No answer.')) === net.id; } catch (e) { return false; }
+}
+/* Some wallet browsers never answer a network request, even after they have changed network.
+   So watch the network itself too, and stop waiting after a while. True once the wallet is on the network. */
+async function networkRequest(method, params, net) {
+  let answer = null;
+  ask(method, params).then(() => { answer = {}; }, error => { answer = { error }; });
+  const end = Date.now() + (linked ? 60000 : 20000);    // a linked wallet needs time to be opened
+  let after = 0;
+  for (;;) {
+    await pause(500);
+    if (await walletOn(net)) return true;
+    if (answer && answer.error) throw answer.error;
+    if (answer && ++after >= 6) return false;           // it answered; allow a few seconds for the change
+    if (Date.now() > end) throw plainError('Your wallet did not answer. Change the network inside the wallet, then tap “Check again”.');
+  }
+}
+const stillElsewhere = () => plainError('Your wallet is still on another network. Choose Robinhood Chain inside the wallet, then tap “Check again”.');
+async function switchTo(net) {
+  if (!(await networkRequest('wallet_switchEthereumChain', [{ chainId: net.hex }], net))) throw stillElsewhere();
+}
+async function addToWallet(net) {
+  if (await walletOn(net)) return;
+  const details = { chainId: net.hex, chainName: net.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [net.publicRpc], blockExplorerUrls: [net.explorer] };
+  if (!(await networkRequest('wallet_addEthereumChain', [details], net))) await switchTo(net);
+}
 async function switchNetwork(net) {
-  try { await ask('wallet_switchEthereumChain', [{ chainId: net.hex }]); }
+  if (await walletOn(net)) return;
+  try { await switchTo(net); }
   catch (e) {
     const code = e && (e.code ?? e.data?.originalError?.code);
     const unknown = code === 4902 || e?.data?.originalError?.code === 4902 || /unrecognized|not (been )?added|unknown chain|4902/i.test(e?.message || '');
     if (!unknown) throw e;
-    await ask('wallet_addEthereumChain', [{ chainId: net.hex, chainName: net.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [net.publicRpc], blockExplorerUrls: [net.explorer] }]);
-    const now = await ask('eth_chainId');
-    if (Number(now) !== net.id) await ask('wallet_switchEthereumChain', [{ chainId: net.hex }]);
+    await addToWallet(net);
   }
+}
+
+/* ---- linking a wallet app (WalletConnect, with Reown’s wallet window)
+   The library is a separate file, loaded only when someone asks for it or when this browser already holds a link. */
+const LINK_KEY = 'loomgate.link';
+const projectId = () => String(CONFIG.walletConnectProjectId || '').trim();
+const canLink = () => !!projectId() && !!window.SITE_CONFIG && /^https?:$/.test(location.protocol);
+const walletChanged = () => dispatchEvent(new Event('loomgate:wallet'));
+let library = null, linking = null;
+function loadLibrary() {
+  if (!library) library = new Promise((ok, fail) => {
+    const tag = document.createElement('script'), no = () => { tag.remove(); library = null; fail(plainError('The wallet window could not be loaded. Check your connection and try again.')); };
+    tag.src = 'vendor/wallet-window.js';
+    tag.onload = () => (window.LoomgateWallet ? ok(window.LoomgateWallet) : no());
+    tag.onerror = no;
+    document.head.appendChild(tag);
+  });
+  return library;
+}
+function setLinked(provider) {
+  linked = provider;
+  store.set(LINK_KEY, provider ? 'yes' : null);
+  walletChanged();
+}
+function linkService() {
+  if (!linking) {
+    const net = APP_NET;
+    const start = loadLibrary().then(lib => lib.create({
+      projectId: projectId(),
+      chain: { id: net.id, name: net.name, rpc: net.publicRpc, explorer: net.explorer },
+      metadata: { name: CONFIG.brand, description: 'Spending rules for AI agents on Robinhood Chain.', url: location.origin,
+        icons: [new URL('favicon.svg', location.href).href], redirect: { universal: location.origin + location.pathname + '#/app' } }
+    })).then(service => {
+      service.provider.on('disconnect', () => { if (linked === service.provider) setLinked(null); });
+      return service;
+    });
+    linking = within(start, 30000, 'The wallet service did not answer. Check your connection and try again.').catch(e => { linking = null; throw e; });
+  }
+  return linking;
+}
+async function linkWallet() {
+  const service = await linkService(), provider = service.provider;
+  if (linked) setLinked(null);
+  if (provider.session) await provider.disconnect().catch(() => {});     // a fresh choice
+  store.set(LINK_KEY, 'pending');                       // so a reload in the middle still finds the connection
+  try { await service.connect(); }
+  catch (e) { if (!provider.session) store.set(LINK_KEY, null); throw e; }
+  setLinked(provider);
+  /* if the wallet approved Robinhood Chain along with other networks, start there; this asks nothing of the wallet */
+  const accounts = provider.session?.namespaces?.eip155?.accounts || [];
+  if (accounts.some(a => a.startsWith(`eip155:${APP_NET.id}:`)) && !(await walletOn(APP_NET))) await switchTo(APP_NET).catch(() => {});
+}
+async function restoreLink() {
+  if (linked || !canLink() || !store.get(LINK_KEY)) return;
+  const { provider } = await linkService();
+  if (linked) return;
+  if (provider.session) setLinked(provider); else store.set(LINK_KEY, null);
+}
+async function unlinkWallet() {
+  const provider = linked;
+  if (!provider) return;
+  setLinked(null);
+  await provider.disconnect().catch(() => {});
 }
 
 /* ---- errors in plain words */
@@ -91,6 +190,9 @@ function revertName(error) {
 function explain(e) {
   if (e && e.message === 'NO_WALLET') return 'No wallet was found in this browser.';
   if (e && e.plain) return e.message;
+  if (e && e.message === 'WINDOW_CLOSED') return 'The wallet window was closed before a wallet connected.';
+  if (/origin not allowed|unauthorized: |invalid (project ?id|key)|project not found/i.test(e?.message || '')) return 'The wallet service refused this site. Check the Project ID in config.js and the allowed domain in the Reown dashboard.';
+  if (/proposal expired|pairing expired/i.test(e?.message || '')) return 'The connection request expired. Tap “Connect wallet” to try again.';
   const code = e?.code ?? e?.data?.originalError?.code;
   if (code === 4001 || /user (rejected|denied)/i.test(e?.message || '')) return 'You cancelled the request in your wallet.';
   if (code === -32002) return 'Your wallet already has a request open. Check the wallet app.';

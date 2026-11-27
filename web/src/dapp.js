@@ -112,7 +112,7 @@ const needsAck = () => store.get(ACK_KEY) !== 'yes';
 const ackBox = () => needsAck() ? '<label class="tick ack"><input type="checkbox" name="ack"><span>I understand that this contract has not been audited, that real ETH can be lost, and that nobody can get it back for me.</span></label>' : '';
 const checkAck = v => { if (needsAck() && !v.ack) throw plainError('Tick the box to confirm that you understand the risk.'); };
 const keepAck = v => { if (v.ack) store.set(ACK_KEY, 'yes'); };
-const D = { account: null, chain: null, gas: 0n, vault: null, data: null, tab: 'overview', note: null, busy: null, edit: null, armed: null, sig: '', seq: 0, loadError: '' };
+const D = { account: null, chain: null, gas: 0n, vault: null, data: null, tab: 'overview', note: null, busy: null, edit: null, armed: null, stuck: false, sig: '', seq: 0, loadError: '' };
 const role = () => !D.data || !D.account ? 'viewer' : same(D.account, D.data.owner) ? 'owner' : D.data.agents.some(a => same(a.address, D.account) && a.active) ? 'agent' : 'viewer';
 const onRightChain = () => D.chain === APP_NET.id;
 
@@ -138,7 +138,7 @@ const amountField = (name, text, hint = '', value = '') => field(name, text, `in
 const actBtn = (act, text, cls = '', extra = '') => `<button type="button" class="btn ${cls}" data-act="${act}" ${extra}${D.busy ? ' disabled' : ''}>${text}</button>`;
 const submitBtn = (text, cls = '') => `<button type="submit" class="btn ${cls}"${D.busy ? ' disabled' : ''}>${text}</button>`;
 
-/* a phone browser has no wallet: hand the page to a wallet app’s own browser (this needs a public https address) */
+/* hand the page to a wallet app’s own browser (this needs a public https address) */
 const onPhone = () => window.matchMedia('(pointer: coarse)').matches;
 const publicPage = () => location.protocol === 'https:' && window.top === window.self && !/^(localhost$|127\.|\[)/.test(location.hostname);
 function walletLinks() {
@@ -155,15 +155,38 @@ function noWalletHtml() {
   return `<p>No wallet was found in this browser. ${advice}</p>${links}${links ? '<p class="muted">Another wallet? Copy the link and paste it into its browser.</p>' : ''}<div class="row">${copyBtn(location.href, 'Copy page link')}<a class="more" href="#/simulator">Use the simulator instead <b>+</b></a></div>`;
 }
 
+/* shown when a network change did not go through */
+function networkHelp() {
+  const n = APP_NET;
+  return `<div class="nethelp"><p>No request in your wallet? Change the network inside the wallet: open its network list and choose <b>${n.name}</b>. Not in the list? Add it with these details.</p>
+    <p class="kv"><span>Chain ID</span> <b>${n.id}</b> ${copyBtn(String(n.id))}</p>
+    <p class="kv"><span>RPC</span> <code>${n.publicRpc}</code> ${copyBtn(n.publicRpc)}</p>
+    <p class="kv"><span>Currency</span> <b>ETH</b></p>
+    <div class="row">${actBtn('add-net', 'Add the network', 'ghost small')}${actBtn('recheck', 'Check again', 'ghost small')}</div></div>`;
+}
+function walletHtml() {
+  const link = canLink();
+  if (D.account) {
+    const fees = onRightChain() ? `<p class="kv"><span>For fees</span> <b>${eth(D.gas).replace(/(\.\d{6})\d+/, '$1')} ETH</b></p>` : '';
+    const others = link ? `<div class="row">${actBtn('link', 'Use another wallet', 'ghost small')}${linked ? actBtn('unlink', 'Disconnect', 'ghost small') : ''}</div>` : onRightChain() ? '' : otherApps();
+    return `<p class="kv"><span>Account</span> ${addrLink(D.account)} ${copyBtn(D.account)}</p>${fees}${others}`;
+  }
+  const intro = '<p>Connecting shares your public address with this page. Nothing is signed.</p>';
+  if (link) return `${intro}<div class="row">${actBtn('link', 'Connect wallet')}${injected() ? actBtn('connect', 'Use this browser’s wallet', 'ghost') : ''}</div>`;
+  if (wallet()) return `${intro}<div class="row">${actBtn('connect', 'Connect wallet')}</div>${otherApps()}`;
+  return noWalletHtml();
+}
+/* without a Project ID, another wallet is reached by opening this page inside its app */
+function otherApps() {
+  const links = walletLinks();
+  return links ? `<div class="others"><p class="muted">Another wallet? Open this page in its app, or copy the link into its browser.</p>${links}<div class="row">${copyBtn(location.href, 'Copy page link')}</div></div>` : '';
+}
+
 function stepsHtml() {
-  const has = !!wallet();
-  const p1 = !has
-    ? noWalletHtml()
-    : !D.account ? `<p>Connecting shares your public address with this page. Nothing is signed.</p><div class="row">${actBtn('connect', 'Connect wallet')}</div>`
-      : `<p class="kv"><span>Account</span> ${addrLink(D.account)} ${copyBtn(D.account)}</p>${onRightChain() ? `<p class="kv"><span>For fees</span> <b>${eth(D.gas).replace(/(\.\d{6})\d+/, '$1')} ETH</b></p>` : ''}`;
+  const p1 = walletHtml();
   const p2 = !D.account ? '<p class="muted">Connect a wallet first.</p>'
     : onRightChain() ? `<p class="kv"><span>Connected to</span> <b>${APP_NET.name}</b> · chain ${APP_NET.id}</p>`
-      : `<p>Your wallet is on another network.</p><div class="row">${actBtn('switch', `Switch to ${APP_NET.name}`)}</div>`;
+      : `<p>Your wallet is on another network.</p><div class="row">${actBtn('switch', `Switch to ${APP_NET.name}`)}</div>${D.stuck ? networkHelp() : ''}`;
   const ready = D.account && onRightChain();
   const p3 = !ready ? `<p class="muted">Connect to ${APP_NET.name} first.</p>`
     : D.vault && D.data ? `<p class="kv"><span>Vault</span> ${addrLink(D.vault)} ${copyBtn(D.vault)}</p><div class="row">${actBtn('forget', 'Use another vault', 'ghost small')}</div>`
@@ -320,6 +343,7 @@ async function refreshApp(force) {
   } catch (e) { next.loadError = D.vault ? 'Could not read the vault. ' + explain(e) : ''; if (!D.vault) D.note = { kind: 'bad', text: explain(e) }; }
   if (seq !== D.seq || !$('#dapp')) return;
   Object.assign(D, next);
+  if (onRightChain()) D.stuck = false;
   const sig = JSON.stringify([next.account, next.chain, String(next.gas), D.vault, next.loadError, next.data && Object.assign({}, next.data, { time: 0 })], (k, v) => typeof v === 'bigint' ? v.toString() : v);
   if (force || sig !== D.sig) { D.sig = sig; paintApp(); }
 }
@@ -347,8 +371,14 @@ function appAction(btn) {
   if (act !== 'revoke') D.armed = null;
   if (act === 'tab') { D.tab = btn.dataset.tabKey; D.edit = null; D.sig = ''; paintApp(); return; }
   if (act === 'close-note') { D.note = null; paintApp(); return; }
-  if (act === 'connect') return run('Check your wallet to connect…', async () => { await ask('eth_requestAccounts'); }, 'Wallet connected.');
-  if (act === 'switch') return run('Check your wallet to switch network…', async () => { await switchNetwork(APP_NET); }, 'Network switched.');
+  if (act === 'connect') return run('Check your wallet to connect…', async () => { await unlinkWallet(); await ask('eth_requestAccounts'); }, 'Wallet connected.');
+  if (act === 'link') return run('Choose your wallet in the window, then approve the connection…', async () => { await linkWallet(); }, 'Wallet connected.');
+  if (act === 'unlink') return run('Disconnecting…', async () => { await unlinkWallet(); }, 'Wallet disconnected.');
+  if (act === 'switch' || act === 'add-net') {
+    const change = act === 'switch' ? switchNetwork : addToWallet;
+    return run('Check your wallet to switch network…', async () => { try { await change(APP_NET); D.stuck = false; } catch (e) { D.stuck = true; throw e; } }, 'Network switched.');
+  }
+  if (act === 'recheck') return run('Checking the network…', async () => { if (!(await walletOn(APP_NET))) throw stillElsewhere(); D.stuck = false; }, `Your wallet is on ${APP_NET.name}.`);
   if (act === 'refresh') return refreshApp(true);
   if (act === 'retry') { D.loadError = ''; paintApp(); return refreshApp(true); }
   if (act === 'forget') { D.vault = null; D.data = null; D.loadError = ''; D.edit = null; D.note = null; memory.set(null); paintApp(); return; }
@@ -435,14 +465,24 @@ function dappStart() {
   D.vault = D.vault || memory.get(); D.sig = ''; D.armed = null; D.edit = null; D.note = D.busy ? D.note : null;
   paintApp(); refreshApp(true);
   const changed = () => { D.data = null; D.edit = null; D.sig = ''; refreshApp(true); };
-  const w = wallet();
-  if (w && w.on) { w.on('accountsChanged', changed); w.on('chainChanged', changed); }
+  /* listen to whichever wallet is in use, and follow it when the choice changes */
+  let heard = null;
+  const hear = w => {
+    if (heard === w) return;
+    if (heard && heard.removeListener) { heard.removeListener('accountsChanged', changed); heard.removeListener('chainChanged', changed); }
+    heard = w;
+    if (heard && heard.on) { heard.on('accountsChanged', changed); heard.on('chainChanged', changed); }
+  };
+  const swapped = () => { hear(wallet()); changed(); };
+  hear(wallet());
+  addEventListener('loomgate:wallet', swapped);
+  restoreLink().catch(e => { D.note = { kind: 'bad', text: explain(e) }; paintApp(); });
   const timer = setInterval(() => { if (!document.hidden && !D.busy) refreshApp(false); }, 8000);
   /* a wallet that arrives a moment after the page */
-  const late = () => refreshApp(true);
+  const late = () => { hear(wallet()); refreshApp(true); };
   addEventListener('ethereum#initialized', late, { once: true });
   const soon = setTimeout(late, 1200);
-  cleanups.push(() => { clearInterval(timer); clearTimeout(soon); removeEventListener('ethereum#initialized', late); if (w && w.removeListener) { w.removeListener('accountsChanged', changed); w.removeListener('chainChanged', changed); } D.seq++; });
+  cleanups.push(() => { clearInterval(timer); clearTimeout(soon); removeEventListener('ethereum#initialized', late); removeEventListener('loomgate:wallet', swapped); hear(null); D.seq++; });
 }
 
 /* ---------------------------------------------------------------- SIMULATOR */
@@ -596,10 +636,11 @@ function network() {
 async function addNetwork(btn) {
   const note = $('#netnote'), net = APP_NET; if (btn.disabled) return;
   btn.disabled = true; note.textContent = 'Check your wallet…';
-  try { await switchNetwork(net); note.textContent = `Your wallet is on ${net.name}.`; }
+  try { await restoreLink().catch(() => {}); await switchNetwork(net); note.textContent = `Your wallet is on ${net.name}.`; }
   catch (e) {
-    note.textContent = e.message === 'NO_WALLET' ? 'No wallet was found. Open this page in your wallet app’s browser, or add the network by hand with the details below.' : explain(e);
-    if (e.message === 'NO_WALLET') note.insertAdjacentHTML('beforeend', walletLinks());
+    const none = e.message === 'NO_WALLET';
+    note.textContent = !none ? explain(e) : canLink() ? 'No wallet is connected. Connect one in the app first, or add the network by hand with the details below.' : 'No wallet was found. Open this page in your wallet app’s browser, or add the network by hand with the details below.';
+    if (none && !canLink()) note.insertAdjacentHTML('beforeend', walletLinks());
   }
   finally { btn.disabled = false; }
 }

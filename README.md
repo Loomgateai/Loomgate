@@ -207,7 +207,17 @@ npm start          # http://localhost:8000
 
 Try the [simulator](https://loomgate.run/#/simulator) first. It needs no wallet.
 
-**You need:** a wallet that can add a custom EVM network, and a small amount of ETH on Robinhood Chain.
+**You need:** a wallet that supports Robinhood Chain or can add a custom EVM network, and a small amount of ETH on Robinhood Chain.
+
+**Connecting a wallet.** Without extra setup the app uses the browser's own wallet (an extension, or a wallet app's built-in browser). Add a free Reown Project ID to [`docs/config.js`](docs/config.js) and the app also offers a **Connect wallet** window that links wallet apps through WalletConnect:
+
+1. Create a project at <https://dashboard.reown.com>.
+2. Add your domain to the project's allowed domains.
+3. Put the Project ID in `walletConnectProjectId` and commit.
+
+The window lists wallets that [Reown's registry](https://reown.com) marks as supporting Robinhood Chain, with Robinhood Wallet added at the top (set in [`web/vendor/wc-entry.js`](web/vendor/wc-entry.js); the registry does not list the chain for it yet).
+
+If a wallet does not answer a network change, the app stops waiting and shows the network details to add by hand.
 
 | Step | Where | What to do |
 | --- | --- | --- |
@@ -384,6 +394,7 @@ Every transaction goes through `transact()` in [`web/src/onchain.js`](web/src/on
 
 - **`approve(id)` is not a token approval.** It is the owner accepting one waiting payment request inside their own vault.
 - The website never asks for an ERC-20 allowance and never asks you to sign a message.
+- A wallet app linked through WalletConnect is asked only for permission to send transactions and change network ([`web/vendor/wc-entry.js`](web/vendor/wc-entry.js)).
 - The only token functions involved are a `balanceOf` read and the vault's `rescueToken`, which returns tokens sent by mistake to the owner.
 
 ### Where keys are made and used
@@ -399,6 +410,7 @@ Much of the code by size is third-party libraries bundled into built files. Thes
 | Built file | Made from | Command |
 | --- | --- | --- |
 | `web/vendor/viem.min.js` | `web/vendor/entry.js` | `npm run build:vendor` |
+| `web/static/vendor/wallet-window.js` | `web/vendor/wc-entry.js` | `npm run build:vendor` |
 | `contracts/artifact.json` | `contracts/LoomgateVault.sol` | `npm run compile` |
 | `agent/vault.generated.mjs` | `contracts/artifact.json` | `npm run build:agent` |
 | `web/static/agent/` (`.mjs` files and `source/`) | `agent/` | `npm run build:agent` |
@@ -432,6 +444,7 @@ The published site reads [`docs/config.js`](docs/config.js). Edit it, commit, an
 | `contactEmail` | empty | Used when there is no form endpoint |
 | `xUrl` | `https://x.com/LoomgateAI` | X link |
 | `githubUrl` | set by `scripts/setup.sh` | GitHub link in the footer |
+| `walletConnectProjectId` | empty | Reown Project ID. Turns on the Connect wallet window |
 | `mainnetRpc` | empty | Your own endpoint for the live status card |
 | `liveBackups` | `true` | Allow public backup endpoints for the status card |
 | `companyName`, `companyAddress` | empty | Operator details on the legal pages |
@@ -545,7 +558,7 @@ All tests run on throwaway chains on your machine. Nothing touches a real networ
 │   ├── src/          Pages, app, simulator, styles, guides, legal text
 │   ├── static/       Files copied into docs/ as they are
 │   ├── fonts/        Self-hosted fonts and their licences
-│   └── vendor/       Small bundle of viem helpers
+│   └── vendor/       Entry files for the bundled libraries
 └── .devcontainer/    Codespaces setup
 ```
 
@@ -620,7 +633,7 @@ Yes. The simulator applies the same checks without any network.
 
 <details><summary><b>Can I use it from a phone?</b></summary><br>
 
-The app works inside a wallet's browser. The agent connector needs a computer.
+The app works inside a wallet's browser. With a Project ID set, it also works from an ordinary phone browser by linking your wallet app. The agent connector needs a computer.
 </details>
 
 ## License and credits
@@ -631,9 +644,12 @@ Released under the [MIT License](LICENSE).
 | --- | --- |
 | [Newsreader](web/fonts/LICENSE-Newsreader.txt) and [Schibsted Grotesk](web/fonts/LICENSE-SchibstedGrotesk.txt) fonts | SIL Open Font License 1.1 |
 | viem, noble-hashes | MIT |
+| [Reown AppKit and WalletConnect](web/static/vendor/NOTICE.txt) (`wallet-window.js`) | [Reown Community License](web/static/vendor/LICENSE-reown-appkit.md) and [WalletConnect licence](web/static/vendor/LICENSE-walletconnect.md), **not MIT** |
 | Model Context Protocol TypeScript SDK, zod | MIT |
 | X mark from Simple Icons | CC0 1.0 |
 | GitHub mark from Primer Octicons | MIT |
+
+Portions © 2025 Reown, Inc. All Rights Reserved. The wallet window libraries have their own terms, including usage limits above which Reown requires a commercial licence (500 monthly active wallets or 2,500,000 monthly RPC calls in the version used here).
 
 <div align="center">
 <br>

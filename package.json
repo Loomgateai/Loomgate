@@ -13,12 +13,16 @@
     "build": "python3 web/build.py",
     "compile": "node scripts/compile.js",
     "build:agent": "node scripts/build-agent.mjs",
-    "build:vendor": "esbuild web/vendor/entry.js --bundle --minify --format=iife --global-name=VIEM --outfile=web/vendor/viem.min.js",
+    "build:vendor": "esbuild web/vendor/entry.js --bundle --minify --format=iife --global-name=VIEM --outfile=web/vendor/viem.min.js && npm run build:wallet",
+    "build:wallet": "esbuild web/vendor/wc-entry.js --bundle --minify --format=iife --global-name=LoomgateWallet --platform=browser --target=es2020 --define:process.env.NODE_ENV=\\\"production\\\" --define:global=globalThis --legal-comments=eof --outfile=web/static/vendor/wallet-window.js",
     "build:all": "npm run compile && npm run build:agent && npm run build",
     "test": "node test/run.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@reown/appkit": "1.8.19",
+    "@reown/appkit-controllers": "1.8.19",
+    "@walletconnect/ethereum-provider": "2.26.1",
     "esbuild": "^0.28.2",
     "ganache": "^7.9.2",
     "solc": "0.8.28",
