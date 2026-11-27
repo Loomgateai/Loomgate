@@ -5,7 +5,7 @@ read: 5
 === en
 # Your first vault on Robinhood Chain
 desc: Add the network, create a vault, set tiny limits and try the whole loop with a very small amount.
-> **The app uses real ETH, and the vault contract has not had an independent audit.**
+> **The app uses real ETH. The vault contract is not independently audited yet.**
 > Learn the steps in the [simulator](#/simulator) first, where no funds are involved.
 
 ## What you need
@@ -40,7 +40,7 @@ _Names and notes you type are public on the chain._
 ? Can I try it without real money?
 = Use the simulator. It follows the same checks as the contract and sends nothing to any network.
 ? How much should I put in first?
-= As little as possible, and only what you can afford to lose.
+= A small amount, enough to test a deposit, a payment and a withdrawal.
 ? The app says no wallet was found. What now?
 = Open the site inside your wallet app’s browser, or use a browser with a wallet extension.
 ? What if the network is not reachable?

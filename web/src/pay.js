@@ -81,7 +81,7 @@ function payDetail(slug) {
       ['Ask me above', `${micro(R.approvalAbove)} ETH`, R.why[2]],
       ['Approved payees', R.payees, R.why[3]],
       ['Agent key expiry', R.expiry, R.why[4]]])}</div>
-    <p class="note">Example figures, not advice. Choose amounts you can afford to lose. The day resets at 00:00 UTC.</p></section>
+    <p class="note">Example figures, not advice. The day resets at 00:00 UTC.</p></section>
   <section class="sec wrap">${label('How a payment goes')}${stepList(p.flow.map(([h, x], k) => [two(k + 1), h, x]))}</section>
   <section class="sec wrap">${label('Before you approve a payee')}
     <h2 class="rv sm">Four things to check</h2>

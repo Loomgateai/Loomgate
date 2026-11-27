@@ -10,7 +10,7 @@ CONTENT.en = {
     swap: ['No one', '{b}'],
     line3: 'sets the rules.',
     lead: '{p} is a spending vault you own, built for Robinhood Chain. Give an agent such as Claude its own key, set what it may pay, to whom and how much, and approve the bigger purchases yourself.',
-    fine: 'Real ETH · Not independently audited'
+    fine: 'Robinhood Chain mainnet · Not yet audited'
   },
   flow: {
     before: { k: 'Before {p}', t: 'Every agent holds its own wallet, with no shared limits.' },
@@ -56,7 +56,7 @@ CONTENT.en = {
       live: { busy: ['Checking', 'Needs you'], active: 'Active', open: 'Key active' } }
   ],
   faq: [
-    ['Can I use real funds?', 'Yes. The app and the connector work with real ETH on Robinhood Chain. The contract has not had an independent audit, so put in only what you can afford to lose.'],
+    ['Can I use real funds?', 'Yes. The app and the connector work with real ETH on Robinhood Chain. An independent audit has not been done yet, so start with a small amount.'],
     ['Does {b} hold my money?', 'No. You deploy your own vault, and only your wallet can change its rules or withdraw. {b} has no key to it and the contract has no administrator.'],
     ['Which agents can use it?', 'Claude through the {b} MCP connector, other MCP clients that can start a local server, or your own program calling the contract. The connector has been tested with an MCP test client, not yet inside each app.'],
     ['Can a prompt injection drain the vault?', 'It cannot get past the contract: only approved payees, only inside the limits. A tricked agent can still spend within those limits, so keep them small.'],

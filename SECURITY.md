@@ -1,6 +1,6 @@
 # Security
 
-**Status: the vault contract and the connector have not had an independent audit.** They work with real ETH. Treat every deposit as money you could lose.
+**Status: the vault contract and the connector are not independently audited yet.** They work with real ETH, so start with small amounts.
 
 ## Reporting a problem
 

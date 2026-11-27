@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/Node.js-22%2B-111110" alt="Node.js 22 or newer">
   <img src="https://img.shields.io/badge/Robinhood_Chain-4663-111110" alt="Robinhood Chain, chain ID 4663">
   <img src="https://img.shields.io/badge/MCP-connector-111110" alt="MCP connector">
-  <img src="https://img.shields.io/badge/audit-not_audited-c2672f" alt="Not independently audited">
+  <img src="https://img.shields.io/badge/audit-not_yet-111110" alt="Independent audit not done yet">
 </p>
 
 <p>
@@ -40,8 +40,7 @@
 
 </div>
 
-> [!WARNING]
-> **Real money, no audit.** Loomgate works with real ETH on Robinhood Chain. Neither the smart contract nor the connector has had an independent security audit. Payments cannot be reversed. Put in only what you can afford to lose, and read [Security](#security) first.
+**Status:** built for real ETH on Robinhood Chain mainnet. The contract and connector are not independently audited yet (it is on the [roadmap](#status-and-roadmap)). Payments cannot be reversed, so start with a small amount. See [Security](#security).
 
 ---
 
@@ -562,7 +561,7 @@ All tests run on throwaway chains on your machine. Nothing touches a real networ
 
 | Risk | What to do |
 | --- | --- |
-| The contract has a fault (it is unaudited) | Keep balances small |
+| The contract has a fault (not audited yet) | Keep balances small |
 | A tricked agent pays an approved payee within its limits | Set low limits; use a threshold of `0` while learning |
 | An agent key leaks | Revoke it. The agent's own fee balance is not protected by the vault |
 | The owner key is stolen or lost | There is no recovery. Protect the wallet and its recovery phrase |

@@ -25,7 +25,7 @@ const copyBtn = (value, text = 'Copy') => `<button type="button" class="mini" da
 const codeBlock = s => `<div class="code rv"><button type="button" data-copy>Copy</button><pre><code>${esc(s)}</code></pre></div>`;
 const STATUS = ['Waiting', 'Paid', 'Rejected'];
 const badge = (text, tone) => `<span class="badge ${tone || text.toLowerCase()}">${text}</span>`;
-const riskNote = () => `<p class="beta"><b>Unaudited contract.</b> No independent audit has been done. Funds in a vault are at risk: try the simulator first, then start with a very small amount.</p>`;
+const riskNote = () => `<p class="beta"><b>Not yet audited.</b> An independent audit is on the roadmap. Try the simulator first, then start with a small amount.</p>`;
 const appBtn = (text = 'Open the app') => `<a class="btn" href="#/app">${text}</a>`;
 
 /* ---------------------------------------------------------------- live network status */
@@ -129,7 +129,7 @@ function appPage() {
   return { html, title: 'App', desc: 'Create and manage a spending vault for AI agents on Robinhood Chain.' };
 }
 
-const netWarn = () => '<p class="beta netwarn"><b>Real ETH.</b> The vault contract has not had an independent audit. Start with an amount you can afford to lose.</p>';
+const netWarn = () => '<p class="beta netwarn"><b>Mainnet, real ETH.</b> The vault contract is not independently audited yet, so start with a small amount.</p>';
 function panel(n, title, body, done) {
   return `<div class="panel${done ? ' done' : ''}"><div class="panel-n">${done ? ic('check') : n}</div><div class="panel-b"><h3>${title}</h3>${body}</div></div>`;
 }
@@ -589,7 +589,7 @@ function network() {
     ['RPC', `<code>${M.publicRpc}</code>`],
     ['Explorer', `<a class="u" href="${M.explorer}" target="_blank" rel="noopener">Open the explorer</a>`]])}</div>
     <p class="note">Check the <a class="u" href="${DOCS_URL}" target="_blank" rel="noopener">official documentation</a> for the latest values.</p></section>
-  <section class="sec wrap">${label('Before you add funds')}<h2 class="rv sm" style="max-width:18em">No independent audit has been done yet.</h2>${plist([['Try the simulator first.', 'It follows the same checks with pretend funds.'], ['Start small.', 'Put in only what you can afford to lose, and keep agent limits low.'], ['Check your vault on the explorer.', 'After creating it, confirm the address and the owner.'], ['Test the way out.', 'With a tiny balance, try pause, revoke and withdraw before you add more.'], ['Guard the owner key.', 'Nobody can recover a vault for you.']])}<div class="right"><a class="more" href="#/risks">Read the risks <b>+</b></a></div></section>
+  <section class="sec wrap">${label('Before you add funds')}<h2 class="rv sm" style="max-width:18em">No independent audit has been done yet.</h2>${plist([['Try the simulator first.', 'It follows the same checks with pretend funds.'], ['Start small.', 'Begin with a small amount and keep agent limits low.'], ['Check your vault on the explorer.', 'After creating it, confirm the address and the owner.'], ['Test the way out.', 'With a tiny balance, try pause, revoke and withdraw before you add more.'], ['Guard the owner key.', 'Nobody can recover a vault for you.']])}<div class="right"><a class="more" href="#/risks">Read the risks <b>+</b></a></div></section>
   ${cta('Connect and look around', 'Adding the network takes one tap. Creating a vault costs a network fee.')}`;
   return { html, title: 'Network', desc: 'Robinhood Chain connection details with live status.' };
 }

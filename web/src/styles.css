@@ -565,7 +565,7 @@ h2.sm{font-size:clamp(26px,3.4vw,46px)}
 .fineprint{margin-top:14px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);line-height:1.7}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
 .muted{color:var(--mute);font-size:13px}
-.beta{display:inline-block;margin-top:20px;border:1px solid #d9c3a8;background:#fbf5ec;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.55;color:#5c4327;max-width:40em}
+.beta{display:inline-block;margin-top:20px;border:1px solid #dcd9d4;background:#fbfaf8;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.55;color:var(--ink-2);max-width:40em}
 
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
 .hero .row{display:block}
