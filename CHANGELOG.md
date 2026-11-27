@@ -6,6 +6,8 @@
 
 - Optional **Connect wallet** window (Reown AppKit, WalletConnect) that links wallet apps, switched on by `walletConnectProjectId` in `docs/config.js`, with Robinhood Wallet listed first
 - "Use another wallet" and "Disconnect"
+- GitHub links in the header, the menu, the home page and the Contract page
+- The Sub-processors page names the hosting and wallet window providers
 
 ### Fixed
 

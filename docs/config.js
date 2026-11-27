@@ -54,8 +54,9 @@ window.SITE_CONFIG = {
      List EVERY provider you really use. Examples (remove the // in front and
      adjust them): */
   subprocessors: [
-    // { name: 'GitHub Pages', purpose: 'Website hosting',       location: 'United States' },
-    // { name: 'Formspree',    purpose: 'Contact form delivery', location: 'United States' },
+    { name: 'GitHub (GitHub Pages)', purpose: 'Website hosting', location: 'United States and other countries' },
+    { name: 'Reown', purpose: 'The Connect wallet window, only if you use it', location: 'Europe and other countries' },
+    // { name: 'Formspree', purpose: 'Contact form delivery', location: 'United States' },
   ],
 
   /* ---- Official logos of other brands (optional, see logos/README.txt) */

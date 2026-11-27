@@ -86,6 +86,10 @@ h2.sm{font-size:clamp(26px,3.4vw,46px)}
 .logo:hover svg rect:nth-child(1),.logo:hover svg rect:nth-child(3){transform:translateX(8px)}
 .logo:hover svg rect:nth-child(2){transform:translateX(-8px)}
 .nav{display:none}
+.head-end{display:flex;align-items:center;gap:6px}
+.hgh{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:99px;color:var(--ink);transition:background .25s,color .25s}
+.hgh svg{width:20px;height:20px}
+.hgh:hover,.hgh:focus-visible{background:var(--ink);color:#fff}
 .burger{width:40px;height:40px;position:relative;margin-right:-8px}
 .burger i{position:absolute;left:10px;width:20px;height:1.4px;background:var(--ink);transition:transform .35s var(--ease),top .35s var(--ease)}
 .burger i:nth-child(1){top:15px}
@@ -524,12 +528,13 @@ h2.sm{font-size:clamp(26px,3.4vw,46px)}
 @media (min-width:960px){
   :root{--pad:48px;--head:76px}
   .logo{font-size:23px}
-  .burger,.menu,.scrim{display:none}
+  .burger,.menu,.scrim,.head-end > .hgh{display:none}
   .nav{display:flex;align-items:center;gap:32px;font-size:13.5px}
   .nav a.l{position:relative;padding:6px 0}
   .nav a.l::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
   .nav a.l:hover::after,.nav a.l.on::after{transform:scaleX(1)}
   .nav .btn{min-height:40px}
+  .nav .hgh{margin:0 -8px}
   .hero{padding-top:60px;padding-bottom:110px}
   .hero h1 .twline{min-height:1.05em}
   .hero .row{display:grid;grid-template-columns:1.25fr 1fr;gap:60px;align-items:end;margin-top:36px}
@@ -1646,7 +1651,7 @@ function home() {
             <a class="btn" href="#/app">Open the app</a>
             <a class="more" href="#/simulator">Try the simulator <b>+</b></a>
           </div>
-          <p class="fineprint">${H.fine}</p>
+          <p class="fineprint">${H.fine}${repoUrl() ? ` · <a class="u" href="${esc(repoUrl())}" target="_blank" rel="noopener">Source on GitHub</a>` : ''}</p>
         </div>
       </div>
     </div>
@@ -2005,6 +2010,9 @@ function notFound() {
 /* ---------------------------------------------------------------- header, menu, footer */
 const NAV = () => [['How it works', '#how'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Docs', '#/guides']];
 const NAV_MORE = () => [['Spending', '#/pay'], ['Contract', '#/contract'], ['Roadmap', '#/roadmap'], ['Use cases', '#/cases']];
+/* the repository, once its address is set in config.js; "path" points to a file inside it */
+const repoUrl = (path = '') => CONFIG.githubUrl ? CONFIG.githubUrl.replace(/\/+$/, '') + path : '';
+const repoIcon = () => repoUrl() ? `<a class="hgh" href="${esc(repoUrl())}" target="_blank" rel="noopener" aria-label="{b} on GitHub" title="Source code on GitHub">${BRAND_ICONS.github}</a>` : '';
 /* social icons in the footer; until a GitHub address is set, that icon opens the contract source on this site */
 function socialLinks() {
   const out = (url, name, icon) => `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="{b} on ${name}">${icon}</a>`;
@@ -2016,9 +2024,10 @@ function chrome() {
   const brand = `<a class="logo" href="#top" aria-label="{b} home">${LOGO}<span>{l}</span></a>`;
   const open = '<a class="btn" href="#/app">Open app</a>';
   $('#header').innerHTML = T(`<div class="wrap">${brand}
-    <nav class="nav" aria-label="Main">${NAV().map(([n, h]) => `<a class="l" href="${h}">${n}</a>`).join('')}${open}</nav>
-    <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></div>`);
-  $('#menu').innerHTML = T(NAV().concat(NAV_MORE()).map(([n, h], i) => `<a class="m" style="--i:${i}" href="${h}">${n}</a>`).join('') + open);
+    <div class="head-end"><nav class="nav" aria-label="Main">${NAV().map(([n, h]) => `<a class="l" href="${h}">${n}</a>`).join('')}${repoIcon()}${open}</nav>
+    ${repoIcon()}<button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></div></div>`);
+  const items = NAV().concat(NAV_MORE(), repoUrl() ? [['GitHub', repoUrl()]] : []);
+  $('#menu').innerHTML = T(items.map(([n, h], i) => `<a class="m" style="--i:${i}" href="${esc(h)}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('') + open);
   const col = (t, l) => `<div><h4>${t}</h4>${l.map(([n, h]) => `<a href="${h}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('')}</div>`;
   $('#footer').innerHTML = T(`<div class="wrap"><div class="top">
       <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${socialLinks()}</div>
@@ -3527,7 +3536,7 @@ function contractPage() {
   <section class="sec wrap">${label('Functions')}<div class="narrow wide-narrow stacked">${tableHtml([['Function', 'Who', 'Purpose'], ['<code>setPayee</code>', 'Owner', 'Approve or block an address'], ['<code>setAgent</code> · <code>revokeAgent</code>', 'Owner', 'Give an agent limits, or take them away'], ['<code>requestPayment</code>', 'Agent', 'Pay now, or queue for approval'], ['<code>approve</code> · <code>reject</code>', 'Owner', 'Decide a waiting request'], ['<code>setPaused</code> · <code>withdraw</code>', 'Owner', 'Emergency stop and take funds out'], ['<code>rescueToken</code>', 'Owner', 'Return a token sent by mistake'], ['<code>overview</code> · <code>getAgents</code> · <code>getPayees</code> · <code>getPending</code> · <code>getRequests</code>', 'Anyone', 'Read the vault']])}</div></section>
   <section class="sec wrap" id="source">${label('Source code')}
     <p class="copy rv" style="margin-top:20px">Compiler ${esc(VAULT.compiler.split('+')[0])} · optimiser on, 200 runs · EVM version paris. Use these settings to verify a deployed vault on the explorer.</p>
-    <div class="row src-row"><button type="button" class="btn ghost small" data-download-source>Download LoomgateVault.sol</button></div>
+    <div class="row src-row"><button type="button" class="btn ghost small" data-download-source>Download LoomgateVault.sol</button>${repoUrl() ? `<a class="more" href="${esc(repoUrl('/blob/main/contracts/LoomgateVault.sol'))}" target="_blank" rel="noopener">View on GitHub <b>+</b></a>` : ''}</div>
     <div class="code source rv"><button type="button" data-copy>Copy</button><pre><code>${esc(VAULT.source)}</code></pre></div></section>
   ${cta('Prefer to try before reading?', 'The simulator follows the same checks in the same order.', `<div class="actions center"><a class="btn" href="#/simulator">Open the simulator</a></div>`)}`;
   return { html, title: 'Contract', desc: 'Source code, checks and limits of the Loomgate vault contract.' };
@@ -3998,7 +4007,7 @@ document.addEventListener('click', e => {
   }
   const burger = t.closest('.burger');
   if (burger) { const open = document.body.classList.toggle('menu-open'); burger.setAttribute('aria-expanded', open); return; }
-  if (t.closest('.scrim')) { closeMenu(); return; }
+  if (t.closest('.scrim') || t.closest('.menu a[target]')) { closeMenu(); return; }
   const q = t.closest('.qa > button');
   if (q) { const open = q.parentElement.classList.toggle('open'); q.setAttribute('aria-expanded', open); return; }
   const j = t.closest('[data-jump]');

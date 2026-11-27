@@ -212,7 +212,7 @@ function home() {
             <a class="btn" href="#/app">Open the app</a>
             <a class="more" href="#/simulator">Try the simulator <b>+</b></a>
           </div>
-          <p class="fineprint">${H.fine}</p>
+          <p class="fineprint">${H.fine}${repoUrl() ? ` · <a class="u" href="${esc(repoUrl())}" target="_blank" rel="noopener">Source on GitHub</a>` : ''}</p>
         </div>
       </div>
     </div>
@@ -571,6 +571,9 @@ function notFound() {
 /* ---------------------------------------------------------------- header, menu, footer */
 const NAV = () => [['How it works', '#how'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Docs', '#/guides']];
 const NAV_MORE = () => [['Spending', '#/pay'], ['Contract', '#/contract'], ['Roadmap', '#/roadmap'], ['Use cases', '#/cases']];
+/* the repository, once its address is set in config.js; "path" points to a file inside it */
+const repoUrl = (path = '') => CONFIG.githubUrl ? CONFIG.githubUrl.replace(/\/+$/, '') + path : '';
+const repoIcon = () => repoUrl() ? `<a class="hgh" href="${esc(repoUrl())}" target="_blank" rel="noopener" aria-label="{b} on GitHub" title="Source code on GitHub">${BRAND_ICONS.github}</a>` : '';
 /* social icons in the footer; until a GitHub address is set, that icon opens the contract source on this site */
 function socialLinks() {
   const out = (url, name, icon) => `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="{b} on ${name}">${icon}</a>`;
@@ -582,9 +585,10 @@ function chrome() {
   const brand = `<a class="logo" href="#top" aria-label="{b} home">${LOGO}<span>{l}</span></a>`;
   const open = '<a class="btn" href="#/app">Open app</a>';
   $('#header').innerHTML = T(`<div class="wrap">${brand}
-    <nav class="nav" aria-label="Main">${NAV().map(([n, h]) => `<a class="l" href="${h}">${n}</a>`).join('')}${open}</nav>
-    <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></div>`);
-  $('#menu').innerHTML = T(NAV().concat(NAV_MORE()).map(([n, h], i) => `<a class="m" style="--i:${i}" href="${h}">${n}</a>`).join('') + open);
+    <div class="head-end"><nav class="nav" aria-label="Main">${NAV().map(([n, h]) => `<a class="l" href="${h}">${n}</a>`).join('')}${repoIcon()}${open}</nav>
+    ${repoIcon()}<button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></div></div>`);
+  const items = NAV().concat(NAV_MORE(), repoUrl() ? [['GitHub', repoUrl()]] : []);
+  $('#menu').innerHTML = T(items.map(([n, h], i) => `<a class="m" style="--i:${i}" href="${esc(h)}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('') + open);
   const col = (t, l) => `<div><h4>${t}</h4>${l.map(([n, h]) => `<a href="${h}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('')}</div>`;
   $('#footer').innerHTML = T(`<div class="wrap"><div class="top">
       <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${socialLinks()}</div>
@@ -1277,7 +1281,7 @@ document.addEventListener('click', e => {
   }
   const burger = t.closest('.burger');
   if (burger) { const open = document.body.classList.toggle('menu-open'); burger.setAttribute('aria-expanded', open); return; }
-  if (t.closest('.scrim')) { closeMenu(); return; }
+  if (t.closest('.scrim') || t.closest('.menu a[target]')) { closeMenu(); return; }
   const q = t.closest('.qa > button');
   if (q) { const open = q.parentElement.classList.toggle('open'); q.setAttribute('aria-expanded', open); return; }
   const j = t.closest('[data-jump]');

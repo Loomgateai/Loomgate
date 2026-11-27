@@ -63,6 +63,10 @@ h2.sm{font-size:clamp(26px,3.4vw,46px)}
 .logo:hover svg rect:nth-child(1),.logo:hover svg rect:nth-child(3){transform:translateX(8px)}
 .logo:hover svg rect:nth-child(2){transform:translateX(-8px)}
 .nav{display:none}
+.head-end{display:flex;align-items:center;gap:6px}
+.hgh{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:99px;color:var(--ink);transition:background .25s,color .25s}
+.hgh svg{width:20px;height:20px}
+.hgh:hover,.hgh:focus-visible{background:var(--ink);color:#fff}
 .burger{width:40px;height:40px;position:relative;margin-right:-8px}
 .burger i{position:absolute;left:10px;width:20px;height:1.4px;background:var(--ink);transition:transform .35s var(--ease),top .35s var(--ease)}
 .burger i:nth-child(1){top:15px}
@@ -501,12 +505,13 @@ h2.sm{font-size:clamp(26px,3.4vw,46px)}
 @media (min-width:960px){
   :root{--pad:48px;--head:76px}
   .logo{font-size:23px}
-  .burger,.menu,.scrim{display:none}
+  .burger,.menu,.scrim,.head-end > .hgh{display:none}
   .nav{display:flex;align-items:center;gap:32px;font-size:13.5px}
   .nav a.l{position:relative;padding:6px 0}
   .nav a.l::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
   .nav a.l:hover::after,.nav a.l.on::after{transform:scaleX(1)}
   .nav .btn{min-height:40px}
+  .nav .hgh{margin:0 -8px}
   .hero{padding-top:60px;padding-bottom:110px}
   .hero h1 .twline{min-height:1.05em}
   .hero .row{display:grid;grid-template-columns:1.25fr 1fr;gap:60px;align-items:end;margin-top:36px}
