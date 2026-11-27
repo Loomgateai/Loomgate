@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+docs/** linguist-generated=true
+web/static/agent/** linguist-generated=true
+web/vendor/viem.min.js linguist-vendored=true
+contracts/artifact.json linguist-generated=true
