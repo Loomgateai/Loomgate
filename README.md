@@ -20,6 +20,7 @@
 </p>
 
 <p>
+  <a href="https://github.com/Loomgateai/Loomgate/actions/workflows/ci.yml"><img src="https://github.com/Loomgateai/Loomgate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/license-MIT-111110" alt="License: MIT">
   <img src="https://img.shields.io/badge/Solidity-0.8.28-111110" alt="Solidity 0.8.28">
   <img src="https://img.shields.io/badge/Node.js-22%2B-111110" alt="Node.js 22 or newer">
@@ -55,6 +56,7 @@
 - [Using the vault](#using-the-vault)
 - [Connect an AI agent](#connect-an-ai-agent)
 - [Smart contract](#smart-contract)
+- [Verify it yourself](#verify-it-yourself)
 - [Network](#network)
 - [Configuration](#configuration)
 - [Deploy](#deploy)
@@ -367,6 +369,46 @@ Open your vault address on the explorer, choose to verify the contract, and use:
 
 > The app and the connector recognise a vault by its deployed bytecode. Any change to the contract source, **including a comment**, produces a different build. After editing it, run `npm run build:all`. Vaults deployed from the old source will no longer be recognised.
 
+## Verify it yourself
+
+You do not have to take this README on trust.
+
+### What the website asks your wallet to sign
+
+Every transaction goes through `transact()` in [`web/src/onchain.js`](web/src/onchain.js). There are three kinds:
+
+| Transaction | Goes to |
+| --- | --- |
+| Deploy your vault | A new contract |
+| Deposit ETH | Your vault |
+| Call a vault function, such as `setAgent`, `setPayee`, `approve` or `withdraw` | Your vault |
+
+- **`approve(id)` is not a token approval.** It is the owner accepting one waiting payment request inside their own vault.
+- The website never asks for an ERC-20 allowance and never asks you to sign a message.
+- The only token functions involved are a `balanceOf` read and the vault's `rescueToken`, which returns tokens sent by mistake to the owner.
+
+### Where keys are made and used
+
+- [`agent/keygen.mjs`](agent/keygen.mjs) makes a new key for one agent **on your own computer**, writes it to a new file and prints only the address. It makes no network request.
+- [`agent/server.mjs`](agent/server.mjs) reads that key from your file or environment, signs `requestPayment` transactions locally and sends only the signed transaction to the network endpoint.
+- The website never asks for a private key or recovery phrase.
+
+### Built files match the source
+
+Much of the code by size is third-party libraries bundled into built files. These files are generated, and the commands below recreate them from the source and the versions locked in `package-lock.json`:
+
+| Built file | Made from | Command |
+| --- | --- | --- |
+| `web/vendor/viem.min.js` | `web/vendor/entry.js` | `npm run build:vendor` |
+| `contracts/artifact.json` | `contracts/LoomgateVault.sol` | `npm run compile` |
+| `agent/vault.generated.mjs` | `contracts/artifact.json` | `npm run build:agent` |
+| `web/static/agent/` (`.mjs` files and `source/`) | `agent/` | `npm run build:agent` |
+| `docs/`, except `config.js` and `CNAME` | `web/` | `npm run build` |
+
+[CI](https://github.com/Loomgateai/Loomgate/actions/workflows/ci.yml) rebuilds them on every push to `main` and every pull request, fails if a committed file differs, then runs the tests.
+
+This shows what the code does and where the built files come from. **It is not a security audit.**
+
 ## Network
 
 | Setting | Value |
@@ -479,7 +521,7 @@ Never edit `docs/index.html` by hand: the next build replaces it.
 
 ### Tests
 
-All tests run on throwaway chains on your machine. Nothing touches a real network.
+All tests run on throwaway chains on your machine. Nothing touches a real network. [CI](.github/workflows/ci.yml) runs them on every push to `main` and every pull request.
 
 | File | Covers |
 | --- | --- |
