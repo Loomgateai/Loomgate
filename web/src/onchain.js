@@ -250,7 +250,7 @@ async function whyFailed(hash, receipt, need, limit) {
   const sent = await ask('eth_getTransactionByHash', [hash]).catch(() => null);
   const had = sent && sent.gas ? BigInt(sent.gas) : null;
   if (had !== null && had < need && BigInt(receipt.gasUsed) >= had)
-    return `It ran out of gas: your wallet sent it with a gas limit of ${gasText(had)}, and it needs about ${gasText(need)}. In your wallet, set the gas limit to ${gasText(limit)} and try again.`;
+    return `It ran out of gas: your wallet sent it with a gas limit of ${gasText(had)}, and it needs about ${gasText(need)}. Set the gas limit to ${gasText(limit)} in your wallet. If it has no such setting, connect it another way or use a different wallet.`;
   return 'The network rejected the transaction. See it on the explorer for details.';
 }
 /* every write: right network, dry run first so a refusal shows its reason, then the wallet signs */
@@ -262,7 +262,9 @@ async function transact({ from, to, data, value }, onSent) {
   const tx = { from, ...(to ? { to } : {}), ...(data ? { data } : {}), ...(value ? { value: VIEM.numberToHex(value) } : {}) };
   if (to && data) await ask('eth_call', [tx, 'latest']);
   const need = await gasNeeded(tx), limit = need + need / 4n;        // a quarter in reserve; unused gas is not charged
-  const hash = await ask('eth_sendTransaction', [{ ...tx, gas: VIEM.numberToHex(limit) }]);
+  const request = { ...tx, gas: VIEM.numberToHex(limit) };
+  if (linked) request.gasLimit = request.gas;                         // some wallet apps read the limit under this name
+  const hash = await ask('eth_sendTransaction', [request]);
   if (onSent) onSent(hash);
   const receipt = await waitReceipt(hash);
   if (Number(receipt.status) !== 1) throw plainError(await whyFailed(hash, receipt, need, limit));

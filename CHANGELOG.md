@@ -10,6 +10,7 @@
 ### Fixed
 
 - Transactions carry a gas limit worked out by the website. A wallet that chose too low a limit made vault creation run out of gas; if a wallet still does, the app says which limit to set
+- Linked wallet apps also receive the gas limit as `gasLimit`
 - A wallet that never answers a network change no longer leaves the app waiting: it watches the network, stops after a while and shows how to add the network by hand
 
 ## 0.2.0 (2026-11-28)

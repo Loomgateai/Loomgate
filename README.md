@@ -394,7 +394,7 @@ Every transaction goes through `transact()` in [`web/src/onchain.js`](web/src/on
 
 - **`approve(id)` is not a token approval.** It is the owner accepting one waiting payment request inside their own vault.
 - The website never asks for an ERC-20 allowance and never asks you to sign a message.
-- The website estimates the gas each transaction needs and sends it with a gas limit a quarter above that. Unused gas is not charged.
+- The website estimates the gas each transaction needs and sends it with a gas limit a quarter above that. Unused gas is not charged. A linked wallet app receives the limit under both common names, `gas` and `gasLimit`.
 - A wallet app linked through WalletConnect is asked only for permission to send transactions and change network ([`web/vendor/wc-entry.js`](web/vendor/wc-entry.js)).
 - The only token functions involved are a `balanceOf` read and the vault's `rescueToken`, which returns tokens sent by mistake to the owner.
 
