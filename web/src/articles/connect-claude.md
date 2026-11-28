@@ -9,7 +9,7 @@ desc: Create an agent key, register it, add the Loomgate connector to Claude Cod
 > Your owner wallet is never involved.
 
 ## Before you start
-[ ] **A vault** created in the [app](#/app), holding a very small amount of ETH.
+[ ] **A vault** created in the [app](#/app), holding a very small amount of ETH or USDG.
 [ ] **A computer** with Node.js 22 or newer.
 [ ] **The two files** from the [agents page](#/agents): the connector and the key tool.
 
@@ -24,7 +24,7 @@ node keygen.mjs agent.key
 In the app, open Agents and add the printed address with small limits. Approve one payee under Payees. Then send the agent a little ETH on Robinhood Chain, so it can pay network fees.
 
 ## Add the connector
-For Claude Code, run this in a terminal with your own vault address and full file paths. Payments use real ETH, so the connector starts only when the network setting says mainnet.
+For Claude Code, run this in a terminal with your own vault address and full file paths. Payments use real funds, so the connector starts only when the network setting says mainnet. It reads the vault’s currency by itself.
 
 ```
 claude mcp add \
@@ -54,6 +54,6 @@ _Tested with an MCP test client against local chains. Not yet tested on Robinhoo
 ? Does Claude get my wallet key?
 = No. The connector uses only the agent key, which has no power beyond the limits you gave it.
 ? Are the payments real?
-= Yes. They use real ETH on Robinhood Chain and cannot be reversed, and the code has not had an independent audit.
+= Yes. They use real ETH or USDG on Robinhood Chain and cannot be reversed, and the code has not had an independent audit.
 ? Does it work from the web version of Claude?
 = This connector is a local program, so it needs an app that can start local MCP servers.

@@ -56,38 +56,38 @@ CONTENT.en = {
       live: { busy: ['Checking', 'Needs you'], active: 'Active', open: 'Key active' } }
   ],
   faq: [
-    ['Can I use real funds?', 'Yes. The app and the connector work with real ETH on Robinhood Chain. An independent audit has not been done yet, so start with a small amount.'],
-    ['Does {b} hold my money?', 'No. You deploy your own vault, and only your wallet can change its rules or withdraw. {b} has no key to it and the contract has no administrator.'],
+    ['Can I use real funds?', 'Yes. The app and the connector work with real ETH and USDG on Robinhood Chain. An independent audit has not been done yet, so start with a small amount.'],
+    ['Does {b} hold my money?', 'No. You deploy your own vault, and only your wallet can change its rules or withdraw. {b} has no key to it and the vault has no administrator.'],
     ['Which agents can use it?', 'Claude through the {b} MCP connector, other MCP clients that can start a local server, or your own program calling the contract. The connector has been tested with an MCP test client, not yet inside each app.'],
     ['Can a prompt injection drain the vault?', 'It cannot get past the contract: only approved payees, only inside the limits. A tricked agent can still spend within those limits, so keep them small.'],
-    ['What can an agent pay with?', 'ETH on Robinhood Chain only. Stablecoins and other tokens are not supported yet.'],
+    ['What can an agent pay with?', 'ETH, or USDG, a dollar stablecoin issued by Paxos, on Robinhood Chain. Each vault holds one of the two, chosen when you create it. Other tokens are not supported. Paxos can pause USDG transfers or freeze addresses.'],
     ['Who pays the network fees?', 'Whoever sends the transaction. The owner pays for setup and approvals, and each agent needs a little ETH for its own requests.'],
-    ['What does it cost?', 'The vault contract charges no {b} fee. You pay only network fees, in ETH on the network you use.']
+    ['What does it cost?', 'The vault contracts charge no {b} fee. You pay only network fees, in ETH on the network you use.']
   ],
   faqMore: [
     ['Security and data', [
-      ['Has the contract been audited?', 'No. It has automated tests on local chains and an automated code analysis. Neither replaces an independent security review.'],
+      ['Have the contracts been audited?', 'No. They have automated tests on local chains and an automated code analysis. Neither replaces an independent security review.'],
       ['What if an agent key leaks?', 'Revoke the agent in the app. Until you do, whoever holds the key can act within that agent’s limits.'],
       ['What if I lose my owner wallet?', 'There is no recovery. Funds in the vault stay locked. Keep your recovery phrase offline and never type it into a website.'],
       ['Are amounts and notes private?', 'No. Anything stored on a public chain can be read by anyone. Do not put personal or secret details in names or notes.'],
       ['Does the website ever see my keys?', 'No. The app asks your wallet to sign. It never asks for a private key or recovery phrase.']
     ]],
     ['Getting started', [
-      ['What do I need?', 'A wallet that supports custom EVM networks, and ETH on Robinhood Chain for fees. To try the rules without any funds, use the simulator. To connect an agent you also need a computer with Node.js 22 or newer.'],
+      ['What do I need?', 'A wallet that supports custom EVM networks, and ETH on Robinhood Chain for fees, plus USDG if you want a USDG vault. To try the rules without any funds, use the simulator. To connect an agent you also need a computer with Node.js 22 or newer.'],
       ['Can I do it from a phone?', 'You can use the app inside your wallet’s browser. The agent connector runs on a computer.'],
       ['Can I try it without a wallet?', 'Yes. The [simulator](#/simulator) applies the same checks without any network.'],
       ['Where are the terms?', 'See the [privacy policy](#/privacy), the [terms](#/terms) and the [risk disclosure](#/risks).']
     ]]
   ],
   roadmap: [
-    ['Built', 'paid', 'Available now', ['Vault contract', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
-    ['Not built yet', 'waiting', 'Next', ['Stablecoin and other token payments', 'Session keys through account abstraction', 'Shared payee directory', 'Notifications for waiting approvals']],
+    ['Built', 'paid', 'Available now', ['ETH and USDG vault contracts', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
+    ['Not built yet', 'waiting', 'Next', ['Tokens other than ETH and USDG', 'Session keys through account abstraction', 'Shared payee directory', 'Notifications for waiting approvals']],
     ['Not done yet', 'rejected', 'Review', ['Independent security audit', 'Publishing the audit report', 'Fixes for what the audit and users find']]
   ],
   cases: [
     { slug: 'research', sector: 'Research', area: 'Buying data', title: 'An agent that buys datasets, a little at a time.', summary: 'Small data purchases go through, and a larger one waits for a person.',
       situation: 'A research assistant needs paid data from a handful of providers. Handing it a funded wallet means one mistake can empty it.',
-      approach: ['List the providers that accept ETH on Robinhood Chain as approved payees.', 'Set a small cap per purchase and per day.', 'Ask for approval above the size of a normal query.', 'Read the activity list each week and adjust the caps.'],
+      approach: ['List the providers that accept the vault’s currency on Robinhood Chain as approved payees.', 'Set a small cap per purchase and per day.', 'Ask for approval above the size of a normal query.', 'Read the activity list each week and adjust the caps.'],
       changes: ['The most one agent can spend in a day is known in advance.', 'An unlisted address is refused by the contract.', 'Unusual purchases reach a person before money moves.'],
       measure: [['Purchases that needed approval', 'Share of all requests per week'], ['Spend against budget', 'Vault history on the explorer'], ['Payees added or blocked', 'Count per month']],
       guides: ['spending-rules', 'connect-claude'] },

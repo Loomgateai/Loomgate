@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------- Robinhood Chain
    Network details as published in Robinhood Chain's own documentation. The app
-   works with real ETH on mainnet. The vault contract has NOT had an independent
-   audit, and the app says so before money goes in.
+   works with real ETH and USDG on mainnet. The vault contracts have NOT had an
+   independent audit, and the app says so before money goes in.
    No key ever passes through this page. The visitor's wallet signs everything. */
 /* where the live status card reads from, tried in this order. The site's own endpoint (config.js) comes first if set,
    then Robinhood's. The last two are free public endpoints run by other companies, used only when the ones before them
@@ -12,7 +12,9 @@ const NETS = {
     sources: liveSources(CONFIG.mainnetRpc, 'https://rpc.mainnet.chain.robinhood.com',
       [['PublicNode', 'https://robinhood-rpc.publicnode.com'], ['dRPC', 'https://robinhood.drpc.org']]),
     publicRpc: 'https://rpc.mainnet.chain.robinhood.com',
-    explorer: 'https://robinhoodchain.blockscout.com' }
+    explorer: 'https://robinhoodchain.blockscout.com',
+    /* USDG (Global Dollar), the address given in Robinhood Chain's and Paxos's documentation */
+    usdg: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168' }
 };
 const APP_NET = NETS.mainnet;                           // the one network the app writes to
 const DOCS_URL = 'https://docs.robinhood.com/chain/';
@@ -168,11 +170,11 @@ const VAULT_ERRORS = {
   ZeroAmount: 'Enter an amount above zero.',
   OverPaymentLimit: 'The amount is above this agent’s limit for a single payment.',
   OverDailyLimit: 'This would pass the agent’s limit for today.',
-  InsufficientBalance: 'The vault does not hold enough ETH.',
+  InsufficientBalance: 'The vault does not hold enough for this payment.',
   NotPending: 'This request is no longer waiting.',
   TextTooLong: 'The name or note is too long.',
   BadLimits: 'Check the limits. The single-payment cap must be above zero, the daily cap at least as large, and any expiry in the future.',
-  BadAddress: 'That address cannot be used here. An agent needs its own key, different from the owner.',
+  BadAddress: 'That address cannot be used here. An agent needs its own key, different from the owner, and a payee cannot be the vault or its token.',
   TooManyWaiting: 'This agent already has 10 requests waiting. Approve or reject some first.',
   TransferFailed: 'The transfer was refused by the receiving address or the token.',
   Reentrancy: 'Blocked for safety.'
@@ -209,23 +211,37 @@ async function vaultRead(address, fn, args = []) {
   const data = await ask('eth_call', [{ to: address, data: encode(fn, args) }, 'latest']);
   return VIEM.decodeFunctionResult({ abi: VAULT.abi, functionName: fn, data });
 }
-/* only used to read how much of a mistakenly sent token the vault holds */
-const TOKEN_ABI = [{ type: 'function', name: 'balanceOf', stateMutability: 'view', inputs: [{ name: 'holder', type: 'address' }], outputs: [{ name: '', type: 'uint256' }] }];
+/* the few token functions the app uses: reading a balance and the number of decimals, and the owner's own deposit */
+const TOKEN_ABI = [
+  { type: 'function', name: 'balanceOf', stateMutability: 'view', inputs: [{ name: 'holder', type: 'address' }], outputs: [{ name: '', type: 'uint256' }] },
+  { type: 'function', name: 'decimals', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint8' }] },
+  { type: 'function', name: 'transfer', stateMutability: 'nonpayable', inputs: [{ name: 'to', type: 'address' }, { name: 'amount', type: 'uint256' }], outputs: [{ name: '', type: 'bool' }] }
+];
+async function tokenRead(token, fn, args = []) {
+  const data = await ask('eth_call', [{ to: token, data: VIEM.encodeFunctionData({ abi: TOKEN_ABI, functionName: fn, args }) }, 'latest']);
+  return VIEM.decodeFunctionResult({ abi: TOKEN_ABI, functionName: fn, data });
+}
 async function tokenHeld(token, holder) {
   const code = String(await ask('eth_getCode', [token, 'latest']));
   if (code === '0x' || code === '0x0') throw plainError('That address is not a token contract on this network.');
-  try {
-    const data = await ask('eth_call', [{ to: token, data: VIEM.encodeFunctionData({ abi: TOKEN_ABI, functionName: 'balanceOf', args: [holder] }) }, 'latest']);
-    return VIEM.decodeFunctionResult({ abi: TOKEN_ABI, functionName: 'balanceOf', data });
-  } catch (e) { throw plainError('Could not read a token balance at that address.'); }
+  try { return await tokenRead(token, 'balanceOf', [holder]); }
+  catch (e) { throw plainError('Could not read a token balance at that address.'); }
 }
-/* is the code at this address really this vault? (the owner address is the only part allowed to differ) */
-async function isLoomgateVault(address) {
+/* Which Loomgate vault is at this address: 'eth', 'usdg', 'other' (a token vault for some other token) or null.
+   The code must be exactly one of the two contracts; only the owner and the token may differ. */
+async function vaultKind(address) {
   const code = String(await ask('eth_getCode', [address, 'latest'])).toLowerCase();
-  const want = VAULT.deployedBytecode.toLowerCase();
-  if (code.length !== want.length) return false;
-  const mask = hex => { const a = hex.split(''); VAULT.immutables.forEach(({ start, length }) => { for (let i = 2 + start * 2; i < 2 + (start + length) * 2; i++) a[i] = '0'; }); return a.join(''); };
-  return mask(code) === mask(want);
+  const is = art => {
+    const want = art.deployedBytecode.toLowerCase();
+    if (code.length !== want.length) return false;
+    const mask = hex => { const a = hex.split(''); art.immutables.forEach(({ start, length }) => { for (let i = 2 + start * 2; i < 2 + (start + length) * 2; i++) a[i] = '0'; }); return a.join(''); };
+    return mask(code) === mask(want);
+  };
+  if (is(VAULT)) return 'eth';
+  if (!is(TOKEN_VAULT)) return null;
+  const data = await ask('eth_call', [{ to: address, data: VIEM.encodeFunctionData({ abi: TOKEN_VAULT.abi, functionName: 'token' }) }, 'latest']);
+  const token = VIEM.decodeFunctionResult({ abi: TOKEN_VAULT.abi, functionName: 'token', data });
+  return token.toLowerCase() === APP_NET.usdg.toLowerCase() ? 'usdg' : 'other';
 }
 async function waitReceipt(hash, onTick) {
   for (let i = 0; i < 120; i++) {
@@ -238,10 +254,10 @@ async function waitReceipt(hash, onTick) {
 }
 /* ---- gas: the site works out the limit itself. Some wallets guess far too low (1,200,000 for a new vault, which needs
    more than twice that), and a transaction that runs out of gas fails and still costs its fee. */
-async function gasNeeded(tx) {
+async function gasNeeded(tx, creates) {
   let need = BigInt(await ask('eth_estimateGas', [tx]));
   /* a new contract can never cost less than this: the creation itself plus 200 gas for every byte of code it stores */
-  if (!tx.to) { const least = 53000n + 200n * BigInt((VAULT.deployedBytecode.length - 2) / 2); if (need < least) need = least + least / 8n; }
+  if (!tx.to) { const least = 53000n + 200n * BigInt((creates.deployedBytecode.length - 2) / 2); if (need < least) need = least + least / 8n; }
   return need;
 }
 const gasText = n => Number(n).toLocaleString('en-US');
@@ -254,14 +270,14 @@ async function whyFailed(hash, receipt, need, limit) {
   return 'The network rejected the transaction. See it on the explorer for details.';
 }
 /* every write: right network, dry run first so a refusal shows its reason, then the wallet signs */
-async function transact({ from, to, data, value }, onSent) {
+async function transact({ from, to, data, value, creates = VAULT }, onSent) {
   const chain = Number(await ask('eth_chainId'));
   if (chain !== APP_NET.id) throw plainError(`Switch your wallet to ${APP_NET.name} first.`);
   const current = (await ask('eth_accounts'))[0];
   if (!current || current.toLowerCase() !== from.toLowerCase()) throw plainError('The account in your wallet changed. Check it and try again.');
   const tx = { from, ...(to ? { to } : {}), ...(data ? { data } : {}), ...(value ? { value: VIEM.numberToHex(value) } : {}) };
   if (to && data) await ask('eth_call', [tx, 'latest']);
-  const need = await gasNeeded(tx), limit = need + need / 4n;        // a quarter in reserve; unused gas is not charged
+  const need = await gasNeeded(tx, creates), limit = need + need / 4n;        // a quarter in reserve; unused gas is not charged
   const request = { ...tx, gas: VIEM.numberToHex(limit) };
   if (linked) request.gasLimit = request.gas;                         // some wallet apps read the limit under this name
   const hash = await ask('eth_sendTransaction', [request]);

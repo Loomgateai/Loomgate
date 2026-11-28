@@ -292,7 +292,7 @@ function home() {
 
   <section class="sec wrap">
     <h2 class="rv sm" style="margin-top:0">What an agent might pay for</h2>
-    <p class="copy rv fine" style="margin-top:16px;--d:80ms">Examples only, not partners. A payee must be able to receive ETH on Robinhood Chain.</p>
+    <p class="copy rv fine" style="margin-top:16px;--d:80ms">Examples only, not partners. A payee must be able to receive ETH or USDG on Robinhood Chain.</p>
     <div class="tiles">${C.pay.map((x, k) => `<a class="tile rv" style="--d:${(k % 5) * 90}ms" href="#/pay/${x.slug}">${mark(x.icon, x.name)}<span>${x.name}</span><i aria-hidden="true">+</i></a>`).join('')}</div>
     <p class="note">Tap a box to see rules, checks and a live example</p>
     <div class="right two-links"><a class="more" href="#/pay">All ten categories <b>+</b></a><a class="more" href="#/cases">See the scenarios <b>+</b></a></div>

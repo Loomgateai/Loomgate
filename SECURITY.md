@@ -1,6 +1,6 @@
 # Security
 
-**Status: the vault contract and the connector are not independently audited yet.** They work with real ETH, so start with small amounts.
+**Status: the vault contracts and the connector are not independently audited yet.** They work with real ETH and USDG, so start with small amounts.
 
 ## Reporting a problem
 
@@ -13,7 +13,7 @@ Tell us what you found, how to reproduce it on a local chain, and what could be 
 
 ## In scope
 
-- `contracts/LoomgateVault.sol`
+- `contracts/LoomgateVault.sol` and `contracts/LoomgateTokenVault.sol`
 - The web app in `web/`
 - The MCP connector and key tool in `agent/`
 
@@ -23,9 +23,10 @@ Tell us what you found, how to reproduce it on a local chain, and what could be 
 - `docs/config.js` is public. Never put a secret in it.
 - If a key was ever committed, treat it as stolen: revoke the agent or move the funds at once. Deleting the file does not remove it from Git history.
 
-## What the contract does not protect against
+## What the contracts do not protect against
 
 - A stolen **owner** key gives full control of the vault.
 - A stolen **agent** key can spend inside that agent's limits until the agent is revoked.
 - A tricked agent can still pay an approved payee within the limits.
-- The contract cannot check that goods or data were delivered.
+- A contract cannot check that goods or data were delivered.
+- The issuer of USDG can pause transfers, freeze or wipe addresses and upgrade the token.

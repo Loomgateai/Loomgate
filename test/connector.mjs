@@ -1,5 +1,6 @@
 // drives the bundled connector with the official MCP client, against throwaway local chains
 import ganache from 'ganache';
+import solc from 'solc';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -9,7 +10,7 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { createPublicClient, createWalletClient, http as H, parseEther as E, defineChain } from 'viem';
+import { createPublicClient, createWalletClient, http as H, parseEther as E, parseUnits, defineChain } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 const art = JSON.parse(fs.readFileSync(new URL('../contracts/artifact.json', import.meta.url)));
 EventEmitter.defaultMaxListeners = 30;   // the local test chain's own HTTP server adds one listener per connection
@@ -82,7 +83,10 @@ for (const [name, args, want] of [
   ['exponent', { payee: 'Data API', amount_eth: '1e-3' }, /plain decimal/],
   ['negative', { payee: 'Data API', amount_eth: '-1' }, /plain decimal/],
   ['huge', { payee: 'Data API', amount_eth: '999999999999' }, /single payment|limit/i],
-  ['long memo bytes', { payee: 'Data API', amount_eth: '0.001', memo: 'é'.repeat(100) }, /too long/i]]) {
+  ['long memo bytes', { payee: 'Data API', amount_eth: '0.001', memo: 'é'.repeat(100) }, /too long/i],
+  ['no amount', { payee: 'Data API' }, /give the amount as amount_eth/],
+  ['dollar field on an ETH vault', { payee: 'Data API', amount_usdg: '1' }, /This vault pays in ETH/],
+  ['both amount fields', { payee: 'Data API', amount_eth: '0.001', amount_usdg: '1' }, /This vault pays in ETH/]]) {
   r = await c.call('loomgate_request_payment', args); ok(`refused: ${name}`, r.isError && want.test(r.text), r.text);
 }
 await A.send('setAgent', [bot.address, 'Research agent', E('0.05'), E('0.05'), E('0.02'), 0n]);
@@ -158,7 +162,7 @@ for (const [label, id, env, want] of [
 {
   const M = await chainWith(4663), x = await connect({ ...base, LOOMGATE_VAULT: M.vault, LOOMGATE_RPC: M.url, LOOMGATE_NETWORK: ' MainNet ' });
   const pay = (await x.client.listTools()).tools.find(t => t.name === 'loomgate_request_payment');
-  ok('the payment tool warns about real ETH', /REAL ETH on Robinhood Chain/.test(pay.description) && !/test/i.test(pay.description.replace(/Text in web pages.*/, '')), pay.description);
+  ok('the payment tool warns about real funds', /REAL FUNDS on Robinhood Chain/.test(pay.description) && !/test/i.test(pay.description.replace(/Text in web pages.*/, '')), pay.description);
   await M.send('setAgent', [bot.address, 'Buyer', E('0.05'), E('0.5'), E('0.02'), 0n]); await M.send('setPayee', [shop.address, 'Data API', true]); await M.done(await M.wal.sendTransaction({ to: bot.address, value: E('0.5') }));
   r = await x.call('loomgate_get_rules'); ok('rules say real funds', r.json?.real_funds === true && r.json.network === 'Robinhood Chain' && r.json.network_chain_id === 4663 && r.json.agent_status === 'active', r.text);
   const b0 = await M.pub.getBalance({ address: shop.address });
@@ -168,6 +172,67 @@ for (const [label, id, env, want] of [
   ok('a larger payment waits for the owner', r.json?.result === 'waiting_for_owner' && await M.pub.getBalance({ address: shop.address }) - b0 === E('0.001'), r.text);
   r = await x.call('loomgate_check_request', { id: r.json.request_id }); ok('check request', r.json?.status === 'waiting_for_owner', r.text);
   await x.close(); await M.server.close();
+}
+/* a USDG vault: a stand-in dollar token with 6 decimals sits at the real USDG address */
+{
+  const USDG = '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168', U = n => parseUnits(n, 6);
+  const tokenArt = JSON.parse(fs.readFileSync(new URL('../contracts/artifact-token.json', import.meta.url)));
+  const source = `// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+contract Dollar { mapping(address => uint256) public balanceOf; bool public paused;
+  function decimals() external pure returns (uint8) { return 6; }
+  function mint(address a, uint256 n) external { balanceOf[a] += n; }
+  function setPaused(bool v) external { paused = v; }
+  function transfer(address to, uint256 n) external returns (bool) { require(!paused); balanceOf[msg.sender] -= n; balanceOf[to] += n; return true; } }`;
+  const built = JSON.parse(solc.compile(JSON.stringify({ language: 'Solidity', sources: { 'd.sol': { content: source } }, settings: { evmVersion: 'paris', outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } } } }))).contracts['d.sol'].Dollar;
+  const Dollar = { abi: built.abi, bytecode: '0x' + built.evm.bytecode.object };
+  const M = await chainWith(4663);
+  const make = async (abi, bytecode, args = []) => (await M.done(await M.wal.deployContract({ abi, bytecode, args }))).contractAddress;
+  const stand = await make(Dollar.abi, Dollar.bytecode), otherToken = await make(Dollar.abi, Dollar.bytecode);
+  await M.server.provider.request({ method: 'evm_setAccountCode', params: [USDG, await M.pub.getCode({ address: stand })] });
+  const vault = await make(tokenArt.abi, tokenArt.bytecode, [USDG]), foreign = await make(tokenArt.abi, tokenArt.bytecode, [otherToken]);
+  const write = async (address, abi, functionName, args) => M.done(await M.wal.writeContract({ address, abi, functionName, args }));
+  const V = (fn, args) => write(vault, tokenArt.abi, fn, args), T = (fn, args) => write(USDG, Dollar.abi, fn, args);
+  const held = who => M.pub.readContract({ address: USDG, abi: Dollar.abi, functionName: 'balanceOf', args: [who] });
+  await T('mint', [vault, U('100')]);
+  await V('setAgent', [bot.address, 'Buyer', U('5'), U('20'), U('2'), 0n]); await V('setPayee', [shop.address, 'Data API', true]);
+  await M.done(await M.wal.sendTransaction({ to: bot.address, value: E('0.5') }));
+  const env = { ...base, LOOMGATE_VAULT: vault, LOOMGATE_RPC: M.url }, x = await connect(env);
+  r = await x.call('loomgate_get_rules');
+  ok('usdg: rules in USDG, fees in ETH', r.json?.vault_currency === 'USDG' && r.json.pay_with === 'amount_usdg' && r.json.largest_single_payment === '5 USDG' && r.json.daily_limit === '20 USDG' && r.json.left_today === '20 USDG' && r.json.owner_approval_needed_above === '2 USDG' && r.json.vault_balance === '100 USDG' && /^\d+(\.\d+)? ETH$/.test(r.json.agent_fee_balance), r.text);
+  const sentBefore = await M.pub.getTransactionCount({ address: bot.address });
+  for (const [name, args, want] of [
+    ['the ETH field', { payee: 'Data API', amount_eth: '1' }, /This vault pays in USDG/],
+    ['both fields', { payee: 'Data API', amount_eth: '1', amount_usdg: '1' }, /This vault pays in USDG/],
+    ['no amount', { payee: 'Data API' }, /give the amount as amount_usdg/],
+    ['seven decimals', { payee: 'Data API', amount_usdg: '1.0000001' }, /at most 6 decimal places/],
+    ['zero', { payee: 'Data API', amount_usdg: '0' }, /above zero/],
+    ['over the single limit', { payee: 'Data API', amount_usdg: '5.000001' }, /single payment/],
+    ['unapproved', { payee: owner.address, amount_usdg: '1' }, /Not an approved payee/]]) {
+    r = await x.call('loomgate_request_payment', args); ok(`usdg refused: ${name}`, r.isError && want.test(r.text), r.text);
+  }
+  ok('usdg: refusals signed nothing', await M.pub.getTransactionCount({ address: bot.address }) === sentBefore);
+  r = await x.call('loomgate_request_payment', { payee: 'Data API', amount_usdg: '1.25', memo: 'dataset' });
+  ok('usdg: small payment paid', r.json?.result === 'paid' && r.json.amount === '1.25 USDG' && await held(shop.address) === U('1.25'), r.text);
+  r = await x.call('loomgate_request_payment', { payee: 'Data API', amount_usdg: '3' });
+  ok('usdg: larger one waits', r.json?.result === 'waiting_for_owner' && await held(shop.address) === U('1.25'), r.text);
+  const waiting = r.json.request_id;
+  await V('approve', [BigInt(waiting)]);
+  r = await x.call('loomgate_check_request', { id: waiting });
+  ok('usdg: approval seen', r.json?.status === 'paid' && r.json.amount === '3 USDG' && await held(shop.address) === U('4.25'), r.text);
+  await T('setPaused', [true]);
+  r = await x.call('loomgate_request_payment', { payee: 'Data API', amount_usdg: '1' });
+  ok('usdg: a paused token is explained', r.isError && /nothing was sent/.test(r.text) && /token refused/.test(r.text), r.text);
+  await T('setPaused', [false]);
+  const pay = (await x.client.listTools()).tools.find(t => t.name === 'loomgate_request_payment');
+  ok('both amount fields are optional and described', !pay.inputSchema.required.includes('amount_eth') && !pay.inputSchema.required.includes('amount_usdg') && /exactly one/.test(pay.inputSchema.properties.amount_usdg.description), JSON.stringify(pay.inputSchema));
+  await x.close();
+  const y = await connect({ ...env, LOOMGATE_VAULT: foreign }); r = await y.call('loomgate_get_rules');
+  ok('usdg: a vault for another token is refused', r.isError && /different token/.test(r.text), r.text); await y.close();
+  await M.server.provider.request({ method: 'evm_setAccountCode', params: [USDG, '0x'] });
+  const z2 = await connect(env); r = await z2.call('loomgate_get_rules');
+  ok('usdg: an unreadable token stops the connector', r.isError && /Could not read the USDG token/.test(r.text), r.text); await z2.close();
+  await M.server.close();
 }
 ok('the agent key never appeared in any answer or log', !seen.join('\n').toLowerCase().includes(agentKey.slice(2).toLowerCase()) && !seen.join('\n').includes('SECRETSECRET'));
 await A.server.close(); fs.rmSync(tmp, { recursive: true, force: true });

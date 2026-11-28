@@ -142,11 +142,14 @@ contracts = repo / 'contracts'
 artifact = json.loads((contracts / 'artifact.json').read_text())
 vault = {k: artifact[k] for k in ('abi', 'bytecode', 'deployedBytecode', 'immutables', 'compiler')}
 vault['source'] = (contracts / 'LoomgateVault.sol').read_text(encoding='utf-8')
+token_artifact = json.loads((contracts / 'artifact-token.json').read_text())
+token_vault = {k: token_artifact[k] for k in ('abi', 'bytecode', 'deployedBytecode', 'immutables', 'compiler')}
+token_vault['source'] = (contracts / 'LoomgateTokenVault.sol').read_text(encoding='utf-8')
 vendor = (root / 'vendor' / 'viem.min.js').read_text(encoding='utf-8')
 assert '</script' not in vendor.lower()
 
 content = '\n'.join([
-    '/* viem (MIT licence), only the encoding helpers */', vendor, f'const VAULT = {dumps(vault)};',
+    '/* viem (MIT licence), only the encoding helpers */', vendor, f'const VAULT = {dumps(vault)};', f'const TOKEN_VAULT = {dumps(token_vault)};',
     read('content.common.js'), read('content.en.js'), read('content.pay.js'),
     f'const ARTICLES = {dumps(articles)};', f'const LEGAL = {dumps(legal)};',
     f'const BRAND_ICONS = {dumps({n: brand_icon(n) for n in ("x", "github")})};',

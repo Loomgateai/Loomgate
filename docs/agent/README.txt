@@ -10,7 +10,7 @@ Both programs are single files with their libraries included. They need Node.js 
 or newer on a computer.
 
 Settings
-  LOOMGATE_NETWORK=mainnet   required. Payments use REAL ETH on Robinhood Chain,
+  LOOMGATE_NETWORK=mainnet   required. Payments use REAL FUNDS on Robinhood Chain,
                              so the connector does nothing without this setting.
   LOOMGATE_RPC=https://...   optional: your own network provider. The public
                              endpoints are rate limited and Robinhood's
@@ -18,9 +18,9 @@ Settings
 
 Quick start
   1. node keygen.mjs agent.key
-  2. In the web app, create a vault, add the printed address under Agents, set
-     small limits, approve one payee, and send the agent a little ETH on
-     Robinhood Chain for fees.
+  2. In the web app, create a vault (ETH or USDG), add the printed address under
+     Agents, set small limits, approve one payee, and send the agent a little ETH
+     on Robinhood Chain for fees.
   3. Claude Code:
 
      claude mcp add \
@@ -32,12 +32,18 @@ Quick start
      Claude Desktop: add the same command and variables under "mcpServers" in
      claude_desktop_config.json, then restart the app.
 
+Currencies
+  The connector reads the vault and uses its currency. For an ETH vault the agent
+  gives amount_eth; for a USDG vault it gives amount_usdg. Any other field is
+  refused. Network fees are paid in ETH in both cases.
+
 Safety
-  - Payments are real and cannot be reversed. Neither the contract nor this
+  - Payments are real and cannot be reversed. Neither the contracts nor this
     connector has had an independent audit.
+  - USDG is issued by Paxos, which can pause transfers or freeze addresses.
   - The connector refuses to act if the network it reaches is not Robinhood Chain
     (chain ID 4663).
-  - It checks on every call that the address holds the Loomgate vault contract.
+  - It checks on every call that the address holds a Loomgate vault contract.
   - It cannot change rules or approve payments.
   - Keep the key file private. If it leaks, revoke the agent in the app.
   - Tested with an MCP test client against local chains. Not yet tested against

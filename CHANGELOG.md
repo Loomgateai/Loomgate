@@ -4,6 +4,9 @@
 
 ### Added
 
+- **USDG vaults.** A second contract, `LoomgateTokenVault`, follows the same rules as the ETH vault and pays in one token fixed at creation. The ETH contract is unchanged
+- The app creates, opens, funds and manages ETH or USDG vaults, and shows both contract sources
+- The connector reads the vault's currency; USDG payments are given as `amount_usdg`
 - Optional **Connect wallet** window (Reown AppKit, WalletConnect) that links wallet apps, switched on by `walletConnectProjectId` in `docs/config.js`, with Robinhood Wallet listed first
 - "Use another wallet" and "Disconnect"
 - GitHub links in the header, the menu, the home page and the Contract page

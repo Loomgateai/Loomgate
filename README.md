@@ -40,7 +40,7 @@
 
 </div>
 
-**Status:** built for real ETH on Robinhood Chain mainnet. The contract and connector are not independently audited yet (it is on the [roadmap](#status-and-roadmap)). Payments cannot be reversed, so start with a small amount. See [Security](#security).
+**Status:** built for real ETH and USDG on Robinhood Chain mainnet. The contracts and connector are not independently audited yet (it is on the [roadmap](#status-and-roadmap)). Payments cannot be reversed, so start with a small amount. See [Security](#security).
 
 ---
 
@@ -82,7 +82,7 @@ Loomgate puts a **vault** between the agent and your money.
 | Stopping it | Move the funds in time | Revoke one agent, or pause everything |
 | Who enforces the rules | The prompt | The smart contract |
 
-Each person deploys **their own vault**. The contract has no administrator, no upgrade switch and takes no fee. Loomgate holds no key to your vault. You pay only network fees.
+Each person deploys **their own vault**, holding either ETH or USDG. A vault has no administrator, no upgrade switch and takes no fee. Loomgate holds no key to your vault. You pay only network fees.
 
 The vault cannot judge whether a purchase is a good idea, and it cannot check that goods or data arrive. It checks **who** is paid, **how much**, and **who must agree**.
 
@@ -93,7 +93,7 @@ flowchart LR
   A1["Claude + MCP connector"] -- "requests, with the agent key" --> V
   A2["Your own program"] -- "requests, with its agent key" --> V
   O["You, the owner<br/>(your wallet)"] -- "rules, approve, pause, withdraw" --> V
-  V[("LoomgateVault<br/>on Robinhood Chain")] -- "ETH, only within the rules" --> P["Approved payees"]
+  V[("Your vault<br/>on Robinhood Chain")] -- "ETH or USDG, only within the rules" --> P["Approved payees"]
 ```
 
 1. **Connect.** Connect a wallet and deploy your own vault. You are its only owner.
@@ -107,25 +107,26 @@ One request, step by step:
 ```mermaid
 sequenceDiagram
   participant Agent
-  participant Vault as LoomgateVault
+  participant Vault as Your vault
   participant Owner
   participant Payee
   Agent->>Vault: requestPayment(payee, amount, memo)
   alt a rule is broken
     Vault-->>Agent: refused, nothing recorded, nothing sent
   else amount is at or below the approval threshold
-    Vault->>Payee: sends ETH
+    Vault->>Payee: sends the payment
     Vault-->>Agent: Paid
   else amount is above the threshold
     Vault-->>Agent: Pending
     Owner->>Vault: approve(id) or reject(id)
-    Vault->>Payee: sends ETH if approved and the rules still pass
+    Vault->>Payee: pays if approved and the rules still pass
   end
 ```
 
 ## Features
 
-**Vault contract**
+**Vault contracts**
+- One vault holds one currency: ETH, or USDG (a dollar stablecoin issued by Paxos)
 - Per-agent limits: single payment, daily total (resets 00:00 UTC), approval threshold, expiry
 - Approved payee list, shared by the agents of one vault
 - Approval queue with at most 10 waiting requests per agent
@@ -134,7 +135,7 @@ sequenceDiagram
 - No administrator, no proxy, no fee
 
 **Web app**
-- Create or open a vault, deposit and withdraw
+- Create or open an ETH or USDG vault, deposit and withdraw
 - Tabs for Overview, Agents, Payees, Approvals and Activity, plus a Request tab for the agent account
 - A **simulator** that applies the same checks without a wallet or network
 - Network page with a live status card for Robinhood Chain
@@ -207,7 +208,7 @@ npm start          # http://localhost:8000
 
 Try the [simulator](https://loomgate.run/#/simulator) first. It needs no wallet.
 
-**You need:** a wallet that supports Robinhood Chain or can add a custom EVM network, and a small amount of ETH on Robinhood Chain.
+**You need:** a wallet that supports Robinhood Chain or can add a custom EVM network, and a small amount of ETH on Robinhood Chain for fees. A USDG vault also needs some USDG.
 
 **Connecting a wallet.** Without extra setup the app uses the browser's own wallet (an extension, or a wallet app's built-in browser). Add a free Reown Project ID to [`docs/config.js`](docs/config.js) and the app also offers a **Connect wallet** window that links wallet apps through WalletConnect:
 
@@ -222,7 +223,7 @@ If a wallet does not answer a network change, the app stops waiting and shows th
 | Step | Where | What to do |
 | --- | --- | --- |
 | 1 | App | Connect the wallet and switch to Robinhood Chain (chain ID `4663`) |
-| 2 | App | Create a vault, confirm the risk notice, and **save the vault address** |
+| 2 | App | Pick ETH or USDG, create the vault, confirm the risk notice, and **save the vault address** |
 | 3 | Payees | Approve one payee. A second account of your own is a good first target |
 | 4 | Agents | Add the agent's address with tiny limits |
 | 5 | Overview | Deposit a very small amount |
@@ -305,7 +306,7 @@ Confirm the result under **Activity** in the app. If you allow the payment tool 
 | Tool | What it does | Moves funds |
 | --- | --- | --- |
 | `loomgate_get_rules` | Reads limits, what is left today, approved payees and balances | No |
-| `loomgate_request_payment` | Asks the vault to pay an approved payee (`payee`, `amount_eth`, optional `memo`) | Only inside your rules; larger amounts wait for you |
+| `loomgate_request_payment` | Asks the vault to pay an approved payee (`payee`, then `amount_eth` for an ETH vault or `amount_usdg` for a USDG vault, optional `memo`) | Only inside your rules; larger amounts wait for you |
 | `loomgate_check_request` | Reads whether a request is waiting, paid or rejected (`id`) | No |
 
 ### Settings
@@ -331,7 +332,16 @@ Confirm the result under **Activity** in the app. If you allow the payment tool 
 
 ## Smart contract
 
-Source: [`contracts/LoomgateVault.sol`](contracts/LoomgateVault.sol) · MIT · one contract per owner.
+MIT · one vault per owner and currency.
+
+| Vault | Source | Deposit |
+| --- | --- | --- |
+| ETH | [`contracts/LoomgateVault.sol`](contracts/LoomgateVault.sol) | Send ETH to the vault |
+| USDG | [`contracts/LoomgateTokenVault.sol`](contracts/LoomgateTokenVault.sol) | An ordinary USDG `transfer` to the vault, no allowance |
+
+Both follow the same rules and share the same functions, errors and events, except where the table below says otherwise. The token vault fixes its token when it is created. The app and the connector accept a token vault only when that token is USDG at `0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`, the address given in the [Robinhood Chain](https://docs.robinhood.com/chain/contracts) and [Paxos](https://docs.paxos.com/guides/stablecoin/usdg/mainnet) documentation.
+
+Paxos, the issuer of USDG, [can pause transfers, freeze or wipe addresses and upgrade the token](https://github.com/paxosglobal/usdg-contract). A vault cannot prevent that.
 
 ### Checks on every payment
 
@@ -341,9 +351,10 @@ The agent must be active. Then: vault not paused → key not expired → payee a
 
 | Function | Caller | Purpose |
 | --- | --- | --- |
-| `constructor()` payable | Deployer | Creates the vault; the deployer becomes the owner |
-| `receive()` payable | Anyone | Deposit ETH |
-| `withdraw(amount)` | Owner | Send ETH back to the owner |
+| `constructor()` payable (ETH) · `constructor(token)` (USDG) | Deployer | Creates the vault; the deployer becomes the owner |
+| `receive()` payable (ETH vault only) | Anyone | Deposit ETH |
+| `token()` (USDG vault only) | View | The token the vault pays in |
+| `withdraw(amount)` | Owner | Send funds back to the owner |
 | `setAgent(agent, name, perPayment, dailyLimit, approvalAbove, expiresAt)` | Owner | Add, update or reactivate an agent |
 | `revokeAgent(agent)` | Owner | Switch an agent off |
 | `setPayee(payee, name, allowed)` | Owner | Approve or block a payee |
@@ -356,9 +367,9 @@ The agent must be active. Then: vault not paused → key not expired → payee a
 | `getPayees()` | View | Payee list |
 | `getRequest(id)` / `getRequests(offset, limit)` / `getPending()` | View | Request history and queue |
 
-Amounts are in wei. Names are at most 40 bytes and notes at most 140 bytes.
+Amounts are in the smallest unit of the vault's currency (wei for ETH; the token's own decimals for USDG). Names are at most 40 bytes and notes at most 140 bytes.
 
-**Events:** `Deposited`, `Withdrawn`, `TokenRescued`, `PausedSet`, `AgentSet`, `AgentRevoked`, `PayeeSet`, `PaymentRequested`, `PaymentMade`, `PaymentRejected`.
+**Events:** `Deposited` (ETH vault only; a USDG deposit shows as the token's `Transfer`), `Withdrawn`, `TokenRescued`, `PausedSet`, `AgentSet`, `AgentRevoked`, `PayeeSet`, `PaymentRequested`, `PaymentMade`, `PaymentRejected`.
 
 **Errors:** `NotOwner`, `VaultPaused`, `AgentInactive`, `AgentExpired`, `PayeeNotAllowed`, `ZeroAmount`, `OverPaymentLimit`, `OverDailyLimit`, `InsufficientBalance`, `NotPending`, `TextTooLong`, `BadLimits`, `BadAddress`, `TooManyWaiting`, `TransferFailed`, `Reentrancy`.
 
@@ -373,8 +384,8 @@ Open your vault address on the explorer, choose to verify the contract, and use:
 | Optimizer | Enabled, 200 runs |
 | EVM version | `paris` |
 | License | MIT |
-| Constructor arguments | None |
-| Source | `contracts/LoomgateVault.sol`, unchanged |
+| Constructor arguments | ETH vault: none. USDG vault: `0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d168` |
+| Source | `contracts/LoomgateVault.sol` or `contracts/LoomgateTokenVault.sol`, unchanged |
 
 > The app and the connector recognise a vault by its deployed bytecode. Any change to the contract source, **including a comment**, produces a different build. After editing it, run `npm run build:all`. Vaults deployed from the old source will no longer be recognised.
 
@@ -384,19 +395,20 @@ You do not have to take this README on trust.
 
 ### What the website asks your wallet to sign
 
-Every transaction goes through `transact()` in [`web/src/onchain.js`](web/src/onchain.js). There are three kinds:
+Every transaction goes through `transact()` in [`web/src/onchain.js`](web/src/onchain.js). There are four kinds:
 
 | Transaction | Goes to |
 | --- | --- |
 | Deploy your vault | A new contract |
 | Deposit ETH | Your vault |
+| Deposit USDG: a `transfer` of the amount you typed | The USDG token, paying your vault |
 | Call a vault function, such as `setAgent`, `setPayee`, `approve` or `withdraw` | Your vault |
 
 - **`approve(id)` is not a token approval.** It is the owner accepting one waiting payment request inside their own vault.
 - The website never asks for an ERC-20 allowance and never asks you to sign a message.
 - The website estimates the gas each transaction needs and sends it with a gas limit a quarter above that. Unused gas is not charged. A linked wallet app receives the limit under both common names, `gas` and `gasLimit`.
 - A wallet app linked through WalletConnect is asked only for permission to send transactions and change network ([`web/vendor/wc-entry.js`](web/vendor/wc-entry.js)).
-- The only token functions involved are a `balanceOf` read and the vault's `rescueToken`, which returns tokens sent by mistake to the owner.
+- The token functions involved are the `balanceOf` and `decimals` reads, your own `transfer` of USDG into your vault, and the vault's `rescueToken`, which returns other tokens sent by mistake to the owner.
 
 ### Where keys are made and used
 
@@ -413,7 +425,8 @@ Much of the code by size is third-party libraries bundled into built files. Thes
 | `web/vendor/viem.min.js` | `web/vendor/entry.js` | `npm run build:vendor` |
 | `web/static/vendor/wallet-window.js` | `web/vendor/wc-entry.js` | `npm run build:vendor` |
 | `contracts/artifact.json` | `contracts/LoomgateVault.sol` | `npm run compile` |
-| `agent/vault.generated.mjs` | `contracts/artifact.json` | `npm run build:agent` |
+| `contracts/artifact-token.json` | `contracts/LoomgateTokenVault.sol` | `npm run compile` |
+| `agent/vault.generated.mjs` | `contracts/artifact.json`, `contracts/artifact-token.json` | `npm run build:agent` |
 | `web/static/agent/` (`.mjs` files and `source/`) | `agent/` | `npm run build:agent` |
 | `docs/`, except `config.js` and `CNAME` | `web/` | `npm run build` |
 
@@ -513,7 +526,7 @@ Any static host works: point it at this repository, leave the build command empt
 | --- | --- | --- |
 | `npm start` | Serves `docs/` on port 8000 | Python 3 |
 | `npm run build` | Builds `docs/` and the single-file preview `dist/index.html` | Python 3 |
-| `npm run compile` | Compiles the contract into `contracts/artifact.json` | `npm ci` |
+| `npm run compile` | Compiles both contracts into `contracts/` | `npm ci` |
 | `npm run build:agent` | Bundles the connector and key tool into `web/static/agent/` | `npm ci` |
 | `npm run build:vendor` | Rebuilds the small viem bundle used by the site | `npm ci` |
 | `npm run build:all` | Compile, bundle the connector, build the site | `npm ci` |
@@ -540,6 +553,7 @@ All tests run on throwaway chains on your machine. Nothing touches a real networ
 | --- | --- |
 | `test/contract.mjs` | Vault rules and refusals |
 | `test/hostile.mjs` | Re-entrancy attempts, unusual tokens, long random action runs |
+| `test/token.mjs` | The USDG vault: rules, awkward tokens, and a step-for-step match with the ETH vault |
 | `test/simulator.mjs` | The website simulator gives the same outcomes as the contract |
 | `test/pages.mjs` | Every worked example on the category pages |
 | `test/connector.mjs` | The bundled connector, driven by an MCP client |
@@ -550,7 +564,7 @@ All tests run on throwaway chains on your machine. Nothing touches a real networ
 .
 ├── agent/            MCP connector and key tool (source)
 ├── assets/           Logo, banner and screenshots used by this README
-├── contracts/        LoomgateVault.sol and its compiled artifact
+├── contracts/        The ETH and token vaults and their compiled artifacts
 ├── docs/             The published website (built; config.js is yours to edit)
 ├── scripts/          setup, compile and bundling scripts
 ├── test/             Tests on local chains
@@ -575,7 +589,8 @@ All tests run on throwaway chains on your machine. Nothing touches a real networ
 
 | Risk | What to do |
 | --- | --- |
-| The contract has a fault (not audited yet) | Keep balances small |
+| A contract has a fault (not audited yet) | Keep balances small |
+| The USDG issuer pauses transfers or freezes an address | This is outside a vault's control; keep only what the agent needs |
 | A tricked agent pays an approved payee within its limits | Set low limits; use a threshold of `0` while learning |
 | An agent key leaks | Revoke it. The agent's own fee balance is not protected by the vault |
 | The owner key is stolen or lost | There is no recovery. Protect the wallet and its recovery phrase |
@@ -589,12 +604,13 @@ Never commit a key file. `*.key` and `.env*` are ignored by Git. To report a vul
 **Tested** on local chains and in a headless browser with a simulated wallet.
 **Not yet tested** on Robinhood Chain itself, or inside each AI app. Do your first real run with a very small amount and confirm that a withdrawal works.
 
-- [x] Vault contract
+- [x] ETH vault contract
+- [x] USDG vault contract, in the app and the connector
 - [x] Web app
 - [x] Simulator
 - [x] MCP connector for agents
 - [x] Network status page
-- [ ] Stablecoin and other token payments
+- [ ] Tokens other than ETH and USDG
 - [ ] Session keys through account abstraction
 - [ ] Shared payee directory
 - [ ] Notifications for waiting approvals
@@ -614,7 +630,7 @@ Claude through the MCP connector, other MCP clients that can start a local serve
 
 <details><summary><b>What can an agent pay with?</b></summary><br>
 
-ETH on Robinhood Chain only. Stablecoins and other tokens are not supported yet.
+ETH, or USDG, on Robinhood Chain. Each vault holds one of the two, chosen when you create it. Other tokens are not supported.
 </details>
 
 <details><summary><b>Can a prompt injection drain the vault?</b></summary><br>
@@ -624,7 +640,7 @@ It cannot get past the contract: only approved payees, only inside the limits. A
 
 <details><summary><b>What does it cost?</b></summary><br>
 
-The contract charges no Loomgate fee. You pay network fees in ETH. The owner pays for setup and approvals, and each agent pays for its own requests.
+The contracts charge no Loomgate fee. You pay network fees in ETH. The owner pays for setup and approvals, and each agent pays for its own requests.
 </details>
 
 <details><summary><b>Can I try it without a wallet?</b></summary><br>

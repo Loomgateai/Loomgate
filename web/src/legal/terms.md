@@ -12,7 +12,7 @@ These terms are an agreement between {company} and you. If you accept them for a
 {p} is software for setting spending rules for AI agents. You deploy your own vault contract and control it with your own wallet. {company} does not hold your funds or keys, does not execute payments for you and cannot recover, reverse or freeze anything in your vault.
 
 ## Unaudited software and real funds
-The software works on Robinhood Chain, where ETH has real value. Neither the contract nor the connector has had an independent security audit. If you use real funds you accept that they can be lost, and you decide how much to put at risk. Features may change, break or be removed.
+The software works on Robinhood Chain, where ETH and USDG have real value. Neither the contracts nor the connector has had an independent security audit. If you use real funds you accept that they can be lost, and you decide how much to put at risk. Features may change, break or be removed.
 
 ## Your responsibilities
 - Keep your wallet, recovery phrase and agent keys safe

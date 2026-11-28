@@ -1,12 +1,12 @@
 slug: risks
-updated: 2026-11-27
+updated: 2026-11-28
 === en
 # Risk disclosure
 desc: The main ways this software can fail you. Read it before connecting a wallet or an agent.
 > **{p} is unaudited software that lets automated agents request payments. On mainnet the money is real, and you can lose it.**
 
 ## Contract faults
-The vault has not been audited. A fault could lock or lose the funds inside it. Automated tests reduce some risks and cannot rule them out.
+The vault contracts have not been audited. A fault could lock or lose the funds inside a vault. Automated tests reduce some risks and cannot rule them out.
 
 ## Irreversible payments
 A confirmed payment cannot be undone by you or by us. A wrong payee address means the funds are gone.
@@ -26,8 +26,11 @@ The network, its sequencer, public endpoints and explorers can be slow, unavaila
 ## Public information
 Addresses, amounts, names and notes are visible to everyone.
 
+## USDG and its issuer
+USDG is issued by Paxos, not by {p}. Paxos can pause transfers, freeze an address and remove its balance, and update the token contract. A vault cannot prevent any of this, and a frozen vault or payee may lose access to the funds. A stablecoin can also trade away from one dollar.
+
 ## Unsupported assets
-Payments are in ETH only. The owner can return a standard token sent to a vault by mistake. NFTs and unusual tokens may stay stuck.
+A vault pays in one currency, ETH or USDG. The owner can return a standard token sent to a vault by mistake. NFTs and unusual tokens may stay stuck.
 
 ## Daily limits
 A daily limit resets at 00:00 UTC. An agent can use one full day’s limit just before that moment and another just after it.

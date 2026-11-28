@@ -5,19 +5,20 @@ read: 5
 === en
 # Your first vault on Robinhood Chain
 desc: Add the network, create a vault, set tiny limits and try the whole loop with a very small amount.
-> **The app uses real ETH. The vault contract is not independently audited yet.**
+> **The app uses real funds. The vault contracts are not independently audited yet.**
 > Learn the steps in the [simulator](#/simulator) first, where no funds are involved.
 
 ## What you need
 - A wallet that lets you add a custom EVM network
 - A browser that can reach the wallet: the wallet’s own browser on a phone, or an extension on a computer
-- A small amount of ETH on Robinhood Chain
+- A small amount of ETH on Robinhood Chain for network fees
+- For a USDG vault, a small amount of USDG on Robinhood Chain
 
 ## Connect
 Open the [app](#/app) in that browser. Connect your wallet and switch network when asked. Your wallet shows the details before saving them: compare the chain ID, 4663, with the official documentation.
 
 ## Create the vault
-Choose to create a vault. The app asks you to confirm the risk before money goes in. Your wallet shows the transaction before you sign. Copy the vault address and keep it: it is how you open the vault again from another device.
+Pick the vault’s currency, ETH or USDG, then choose to create it. A vault keeps that currency for good. An ETH vault can take a first deposit at once; a USDG vault is funded on its Overview tab after it exists. The app asks you to confirm the risk before money goes in. Your wallet shows the transaction before you sign. Copy the vault address and keep it: it is how you open the vault again from another device.
 
 ## Set up the first rules
 [ ] **Approve a payee.** A second account of your own is a good first target.

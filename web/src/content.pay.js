@@ -70,7 +70,7 @@ CONTENT.en.pay = [
       ['The agent pays per job', 'Each request names the job. Longer runs wait for your approval.'],
       ['Compare spend with output', 'Once a week, match the vault history with the jobs that finished.']
     ],
-    check: ['The provider accepts ETH on Robinhood Chain and has confirmed the address.', 'You know what happens to unused prepaid time.', 'Jobs have their own time limit on the provider side.', 'Someone is able to pause the vault if jobs misbehave.'],
+    check: ['The provider accepts your vault’s currency, ETH or USDG, on Robinhood Chain and has confirmed the address.', 'You know what happens to unused prepaid time.', 'Jobs have their own time limit on the provider side.', 'Someone is able to pause the vault if jobs misbehave.'],
     memos: ['Nightly scoring job, batch 41', 'Eight GPU hours for the evaluation run', 'Render queue, scene 7, retry 1'],
     cannot: [
       ['Whether the job ran.', 'The vault sends the payment. It cannot see the machine.'],
@@ -146,10 +146,10 @@ CONTENT.en.pay = [
       ['You compare and approve', 'Match the request with the quote or the purchase order, then sign.'],
       ['Receive and record', 'Check the goods, and keep the transaction link with the invoice.']
     ],
-    check: ['You confirmed the address through a second channel.', 'The price and quantity match a written quote.', 'The supplier agrees to be paid in ETH, and who carries the price risk.', 'Your records and tax rules allow this way of paying.'],
+    check: ['You confirmed the address through a second channel.', 'The price and quantity match a written quote.', 'The supplier agrees to be paid in ETH or USDG, and who carries any price risk.', 'Your records and tax rules allow this way of paying.'],
     memos: ['PO 118: 2,000 cartons', 'Sample cartons, three sizes', 'Invoice 77, second instalment'],
     cannot: [
-      ['Delivery.', 'There is no escrow. Once paid, the ETH belongs to the receiver.'],
+      ['Delivery.', 'There is no escrow. Once paid, the funds belong to the receiver.'],
       ['Refunds.', 'A payment cannot be reversed. A refund depends on the supplier.'],
       ['Paperwork.', 'The vault does not check an invoice, a purchase order or a tax record.']
     ],
@@ -312,7 +312,7 @@ CONTENT.en.pay = [
     slug: 'on-chain-services', icon: 'blocks', name: 'On-chain services',
     summary: 'Contracts that accept a plain ETH transfer.',
     title: 'Pay a contract that accepts a plain ETH transfer.',
-    lead: 'The vault sends ETH with no function call. It suits a service contract that treats an incoming transfer as payment. It cannot swap, mint, bridge or approve tokens.',
+    lead: 'An ETH vault sends ETH with no function call, which suits a service contract that treats an incoming transfer as payment. A USDG transfer runs no code in the receiving contract, so use an ETH vault here. A vault cannot swap, mint, bridge or approve tokens.',
     glance: [['How it is bought', 'Plain ETH transfers'], ['Main risk', 'A contract that behaves unexpectedly'], ['Start with', 'A tiny test payment']],
     buys: [
       ['Fees', 'Usage fees', 'A service contract that credits whoever sends it ETH.'],
@@ -355,7 +355,7 @@ CONTENT.en.pay = [
     buys: [
       ['People', 'Freelancers', 'An agreed fee to someone who gave you their address.'],
       ['Teams', 'Internal budgets', 'A top-up to a wallet your own team controls.'],
-      ['Other', 'Anything that fits', 'A service not listed here that accepts ETH on Robinhood Chain.']
+      ['Other', 'Anything that fits', 'A service not listed here that accepts ETH or USDG on Robinhood Chain.']
     ],
     rules: { perPayment: 20000, dailyLimit: 30000, approvalAbove: 2000, expiry: '30 days',
       payees: 'Only addresses confirmed by their owner',

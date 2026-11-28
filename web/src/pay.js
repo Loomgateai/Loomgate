@@ -4,7 +4,7 @@
    vault contract. Nothing is sent anywhere. */
 const payBy = slug => C.pay.find(p => p.slug === slug);
 const two = n => String(n).padStart(2, '0');
-const PAY_NOTE = 'Examples only, not partners or integrations. A receiver must be able to accept ETH on Robinhood Chain.';
+const PAY_NOTE = 'Examples only, not partners or integrations. Amounts are shown in ETH; a USDG vault follows the same checks. A receiver must be able to accept the currency on Robinhood Chain.';
 
 function payHub() {
   const html = `
