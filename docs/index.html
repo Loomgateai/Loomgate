@@ -866,7 +866,14 @@ a.btn[download]{text-align:center}
 .token dt{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55)}
 .token dd{margin-top:4px;font-size:14.5px;overflow-wrap:anywhere}
 .token .t-note{font-size:12px;color:rgba(255,255,255,.55);line-height:1.55}
-@media (min-width:960px){.token{grid-template-columns:1.05fr 1fr;padding:40px;gap:26px 48px;align-items:start}.token .t-note{grid-column:1/-1}.token dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.token .t-use h3{font-size:18px;font-weight:600}
+.token .t-use ul{margin-top:12px;display:grid;gap:10px}
+.token .t-use li{font-size:14px;line-height:1.5;color:rgba(255,255,255,.75);padding-left:16px;position:relative}
+.token .t-use li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:#7fd08f}
+.token .t-use li b{color:#fff;font-weight:600}
+.token .t-use em{font-style:normal;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7fd08f;margin-left:6px;white-space:nowrap}
+.token .t-use a.u{color:#fff}
+@media (min-width:960px){.token{grid-template-columns:1.05fr 1fr;padding:40px;gap:26px 48px;align-items:start}.token .t-note,.token .t-use{grid-column:1/-1}.token dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .foot .ca-line{margin-top:10px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
 .foot .ca-line code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
 .kf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
@@ -1037,7 +1044,7 @@ CONTENT.en = {
     ]]
   ],
   roadmap: [
-    ['Built', 'paid', 'Available now', ['ETH and USDG vault contracts', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
+    ['Built', 'paid', 'Available now', ['ETH, USDG and $LOOM vaults', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
     ['Not built yet', 'waiting', 'Next', ['Tokens other than ETH and USDG', 'Session keys through account abstraction', 'Shared payee directory', 'Notifications for waiting approvals']],
     ['Not done yet', 'rejected', 'Review', ['Independent security audit', 'Publishing the audit report', 'Fixes for what the audit and users find']]
   ],
@@ -1678,7 +1685,12 @@ function tokenCard() {
       <div class="ca"><span class="k">Contract address (CA)</span><code>${a}</code><button type="button" class="mini" data-copytext="${a}"><span>Copy CA</span></button><a class="mini ghost" href="${tokenUrl()}" target="_blank" rel="noopener">Explorer</a></div>
       <dl><div><dt>Name</dt><dd>LoomGate</dd></div><div><dt>Symbol</dt><dd>${sym}</dd></div><div><dt>Network</dt><dd>Robinhood Chain</dd></div><div><dt>Chain ID</dt><dd>4663</dd></div><div><dt>Decimals</dt><dd>18</dd></div><div><dt>Total supply</dt><dd data-supply>1,000,000,000</dd></div></dl>
     </div>
-    <p class="t-note">Only trust this address. Anyone can make a token with the same name. You do not need $${sym} to use a {b} vault: vaults pay in ETH or USDG. Not financial advice. Crypto assets are volatile and can lose all value.</p>
+    <div class="t-use"><h3>What $${sym} is for</h3><ul>
+      <li><b>Pay with $${sym}.</b> Create a vault that holds $${sym} and let your agents pay in it, with the same caps, approved payees and human approval as every other vault. <a class="u" href="#/app">Open the app</a></li>
+      <li><b>A voice in the roadmap.</b> Holders vote on which features we build first. <em>Coming next</em></li>
+      <li><b>Early access.</b> Try new features before they open to everyone. <em>Coming next</em></li>
+    </ul></div>
+    <p class="t-note">Only trust this address. Anyone can make a token with the same name. You never need $${sym} to use {b}: vaults in ETH or USDG stay free and open to everyone. $${sym} is not an investment product and carries no promise of profit. Not financial advice. Crypto assets are volatile and can lose all value.</p>
   </div></section>`;
 }
 /* total supply is read from the chain: the contract can burn, so the figure can go down */
@@ -2621,7 +2633,9 @@ const NETS = {
     publicRpc: 'https://rpc.mainnet.chain.robinhood.com',
     explorer: 'https://robinhoodchain.blockscout.com',
     /* USDG (Global Dollar), the address given in Robinhood Chain's and Paxos's documentation */
-    usdg: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168' }
+    usdg: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',
+    /* $LOOM, the Loomgate token: the address listed on loomgate.run */
+    loom: '0xD75AE454Af29F869f0dc96C94AC6886528C54C7F' }
 };
 const APP_NET = NETS.mainnet;                           // the one network the app writes to
 const DOCS_URL = 'https://docs.robinhood.com/chain/';
@@ -2834,7 +2848,7 @@ async function tokenHeld(token, holder) {
   try { return await tokenRead(token, 'balanceOf', [holder]); }
   catch (e) { throw plainError('Could not read a token balance at that address.'); }
 }
-/* Which Loomgate vault is at this address: 'eth', 'usdg', 'other' (a token vault for some other token) or null.
+/* Which Loomgate vault is at this address: 'eth', 'usdg', 'loom', 'other' (a token vault for some other token) or null.
    The code must be exactly one of the two contracts; only the owner and the token may differ. */
 async function vaultKind(address) {
   const code = String(await ask('eth_getCode', [address, 'latest'])).toLowerCase();
@@ -2848,7 +2862,7 @@ async function vaultKind(address) {
   if (!is(TOKEN_VAULT)) return null;
   const data = await ask('eth_call', [{ to: address, data: VIEM.encodeFunctionData({ abi: TOKEN_VAULT.abi, functionName: 'token' }) }, 'latest']);
   const token = VIEM.decodeFunctionResult({ abi: TOKEN_VAULT.abi, functionName: 'token', data });
-  return token.toLowerCase() === APP_NET.usdg.toLowerCase() ? 'usdg' : 'other';
+  return Object.keys(TOKENS).find(k => TOKENS[k].address().toLowerCase() === token.toLowerCase()) || 'other';
 }
 async function waitReceipt(hash, onTick) {
   for (let i = 0; i < 120; i++) {
@@ -2959,8 +2973,17 @@ function createSim(rules = {}) {
 }
 
 /* ---------------------------------------------------------------- shared bits for the app pages */
-/* the two currencies a vault can hold; the number of USDG decimals is read from the token itself */
+/* the currencies a vault can hold: ETH, or one token fixed when the vault is made. A token's decimals are read from the token itself. */
 const ETH_UNIT = { key: 'eth', symbol: 'ETH', decimals: 18, example: '0.01' };
+const TOKENS = {
+  usdg: { address: () => APP_NET.usdg, symbol: 'USDG', label: 'USDG (dollar stablecoin)', example: '5',
+    about: link => `This vault pays in ${link}, issued by Paxos, which can pause transfers or freeze addresses.`,
+    refused: 'USDG refused this transfer. Its issuer can pause transfers or freeze addresses.' },
+  loom: { address: () => APP_NET.loom, symbol: 'LOOM', label: '$LOOM (Loomgate token)', example: '100',
+    about: link => `This vault pays in ${link}, the Loomgate token. Its price can change a lot, so a limit set in LOOM can be worth more or less tomorrow. Payees must accept LOOM.`,
+    refused: 'The LOOM token refused this transfer.' }
+};
+const isToken = key => Object.prototype.hasOwnProperty.call(TOKENS, key);
 /* names and notes come from the chain and may be hostile: strip invisible and direction-changing characters, then escape */
 const clean = s => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '');
 const safe = s => esc(clean(s));
@@ -3119,12 +3142,13 @@ function noWalletHtml() {
   return `<p>No wallet was found in this browser. ${advice}</p>${links}${links ? '<p class="muted">Another wallet? Copy the link and paste it into its browser.</p>' : ''}<div class="row">${copyBtn(location.href, 'Copy page link')}<a class="more" href="#/simulator">Use the simulator instead <b>+</b></a></div>`;
 }
 
-const usdgLink = (text = 'USDG') => `<a class="u" href="${APP_NET.explorer}/token/${APP_NET.usdg}" target="_blank" rel="noopener">${text}</a>`;
-/* a new vault holds one currency, chosen here. A USDG vault is funded after it exists, with an ordinary token transfer. */
+const tokenLink = key => `<a class="u" href="${APP_NET.explorer}/token/${TOKENS[key].address()}" target="_blank" rel="noopener">${TOKENS[key].symbol}</a>`;
+/* a new vault holds one currency, chosen here. A token vault is funded after it exists, with an ordinary token transfer. */
 function deployForm() {
-  const usd = D.currency === 'usdg';
-  return `<form data-form="deploy" class="inline"><label class="f"><span>Vault currency</span><select name="currency"><option value="eth"${usd ? '' : ' selected'}>ETH</option><option value="usdg"${usd ? ' selected' : ''}>USDG (dollar stablecoin)</option></select></label>
-    ${usd ? `<p class="muted">This vault pays in ${usdgLink()}, issued by Paxos, which can pause transfers or freeze addresses. Deposit it after the vault is created. Network fees are still paid in ETH.</p>`
+  const tok = isToken(D.currency) ? D.currency : null;
+  const opt = (value, text) => `<option value="${value}"${(tok || 'eth') === value ? ' selected' : ''}>${text}</option>`;
+  return `<form data-form="deploy" class="inline"><label class="f"><span>Vault currency</span><select name="currency">${opt('eth', 'ETH')}${Object.keys(TOKENS).map(k => opt(k, TOKENS[k].label)).join('')}</select></label>
+    ${tok ? `<p class="muted">${TOKENS[tok].about(tokenLink(tok))} Deposit it after the vault is created. Network fees are still paid in ETH.</p>`
       : amountField('amount', 'First deposit (optional)', 'Real ETH to put in the new vault. Start small.')}${ackBox()}${submitBtn('Create a vault')}</form>`;
 }
 
@@ -3189,7 +3213,7 @@ function requestRow(r, actions) {
 }
 
 function tabOverview(own) {
-  const d = D.data, u = unit(), usd = u.key === 'usdg';
+  const d = D.data, u = unit(), usd = isToken(u.key);
   return `
     <div class="stats">
       <div><span>Vault balance</span><b>${amt(d.balance)}</b><em>${u.symbol}</em></div>
@@ -3197,10 +3221,10 @@ function tabOverview(own) {
       <div><span>Waiting for you</span><b>${d.pending.length}</b><em>${d.pending.length === 1 ? 'request' : 'requests'}</em></div>
     </div>
     <p class="kv"><span>Owner</span> ${addrLink(d.owner)}${own ? ' (you)' : ''}</p>
-    <p class="kv"><span>Currency</span> <b>${usd ? usdgLink() : 'ETH'}</b></p>
+    <p class="kv"><span>Currency</span> <b>${usd ? tokenLink(u.key) : 'ETH'}</b></p>
     ${own ? `
     <div class="grid2">
-      <form data-form="deposit" class="box">${amountField('amount', 'Deposit into the vault', usd ? `Your account holds ${amt(d.mine)} USDG. Start small.` : 'Real ETH. Start small.')}${ackBox()}${submitBtn('Deposit')}</form>
+      <form data-form="deposit" class="box">${amountField('amount', 'Deposit into the vault', usd ? `Your account holds ${amt(d.mine)} ${u.symbol}. Start small.` : 'Real ETH. Start small.')}${ackBox()}${submitBtn('Deposit')}</form>
       <form data-form="withdraw" class="box">${amountField('amount', 'Withdraw to your wallet')}${submitBtn('Withdraw', 'ghost')}</form>
     </div>
     <div class="box"><h4>Emergency stop</h4><p>${d.paused ? 'The vault is paused. Agents cannot pay and nothing can be approved.' : 'Pausing stops every new payment at once, including approvals. You can still withdraw.'}</p>
@@ -3284,16 +3308,17 @@ function paintApp() {
 }
 const clearForm = name => { const f = $(`#dapp form[data-form="${name}"]`); if (f) $$('input', f).forEach(i => { if (i.type === 'checkbox') { i.checked = false; return; } i.value = ''; i.defaultValue = ''; i.removeAttribute('value'); }); };
 
-const OTHER_TOKEN = 'This vault pays in a different token. The app works with vaults for ETH and USDG.';
+const OTHER_TOKEN = 'This vault pays in a different token. The app works with vaults for ETH, USDG and LOOM.';
 const notAVault = () => `This address does not hold a Loomgate vault on ${APP_NET.name}.`;
-async function usdgUnit() {
-  try { return { key: 'usdg', symbol: 'USDG', decimals: Number(await tokenRead(APP_NET.usdg, 'decimals')), example: '5' }; }
-  catch (e) { throw plainError('Could not read the USDG token on this network.'); }
+async function tokenUnit(key) {
+  const t = TOKENS[key];
+  try { return { key, symbol: t.symbol, decimals: Number(await tokenRead(t.address(), 'decimals')), example: t.example }; }
+  catch (e) { throw plainError(`Could not read the ${t.symbol} token on this network.`); }
 }
 /* both vaults share every function read or called here (test/token.mjs checks that) */
 async function loadVault(address, kind, account) {
-  const money = kind === 'usdg' ? await usdgUnit() : ETH_UNIT;
-  const mine = kind === 'usdg' ? await tokenRead(APP_NET.usdg, 'balanceOf', [account]) : null;
+  const money = isToken(kind) ? await tokenUnit(kind) : ETH_UNIT;
+  const mine = isToken(kind) ? await tokenRead(TOKENS[kind].address(), 'balanceOf', [account]) : null;
   const [owner, paused, balance, count, ] = await vaultRead(address, 'overview');
   const [agentList, agents, remaining] = await vaultRead(address, 'getAgents');
   const [payeeList, payees] = await vaultRead(address, 'getPayees');
@@ -3383,38 +3408,39 @@ function appSubmit(form) {
   let job, done, wait = 'Confirm in your wallet…', after = () => clearForm(kind);
   try {
     if (kind === 'deploy') {
-      const usd = v.currency === 'usdg';
+      const tok = isToken(v.currency) ? v.currency : null, usd = !!tok;
       const value = !usd && String(v.amount || '').trim() ? parseAmount(v.amount, 'Deposit', true, ETH_UNIT) : 0n;
       checkAck(v);
       job = async sent => {
         let data = VAULT.bytecode;
         if (usd) {
-          await usdgUnit();                                   // the token must be there before a vault is made for it
-          data = VIEM.encodeDeployData({ abi: TOKEN_VAULT.abi, bytecode: TOKEN_VAULT.bytecode, args: [APP_NET.usdg] });
+          await tokenUnit(tok);                               // the token must be there before a vault is made for it
+          data = VIEM.encodeDeployData({ abi: TOKEN_VAULT.abi, bytecode: TOKEN_VAULT.bytecode, args: [TOKENS[tok].address()] });
         }
         const r = await transact({ from: D.account, data, value, creates: usd ? TOKEN_VAULT : VAULT }, sent);
         if (!r.contractAddress) throw plainError('The network did not return a vault address. Check the explorer.');
         D.vault = VIEM.getAddress(r.contractAddress); D.data = null; memory.set(D.vault); D.tab = 'overview'; keepAck(v);
       };
-      done = usd ? 'Your USDG vault is ready. Next, deposit USDG, approve a payee and add an agent.' : 'Your vault is ready. Next, approve a payee and add an agent.';
+      done = usd ? `Your ${TOKENS[tok].symbol} vault is ready. Next, deposit ${TOKENS[tok].symbol}, approve a payee and add an agent.` : 'Your vault is ready. Next, approve a payee and add an agent.';
     } else if (kind === 'open') {
       const address = parseAddress(v.address, 'Vault'); wait = 'Checking the vault…';
       job = async () => { const found = await vaultKind(address); if (!found || found === 'other') throw plainError(found ? OTHER_TOKEN : notAVault()); D.vault = address; D.data = null; D.loadError = ''; memory.set(address); D.tab = 'overview'; };
       done = 'Vault opened.';
     } else if (kind === 'deposit') {
-      const value = parseAmount(v.amount, 'Deposit'), usd = unit().key === 'usdg';
+      const value = parseAmount(v.amount, 'Deposit'), key = unit().key, usd = isToken(key);
       checkAck(v);
       job = usd ? async sent => {
         /* an ordinary token transfer from the owner to the vault: no allowance is asked for */
-        if ((await vaultKind(D.vault)) !== 'usdg') throw plainError('Could not confirm the vault. Nothing was sent.');
-        if ((await tokenRead(APP_NET.usdg, 'balanceOf', [D.account])) < value) throw plainError('Your account does not hold that much USDG.');
+        const t = TOKENS[key], token = t.address();
+        if ((await vaultKind(D.vault)) !== key) throw plainError('Could not confirm the vault. Nothing was sent.');
+        if ((await tokenRead(token, 'balanceOf', [D.account])) < value) throw plainError(`Your account does not hold that much ${t.symbol}.`);
         const data = VIEM.encodeFunctionData({ abi: TOKEN_ABI, functionName: 'transfer', args: [D.vault, value] });
-        try { await ask('eth_call', [{ from: D.account, to: APP_NET.usdg, data }, 'latest']); }
+        try { await ask('eth_call', [{ from: D.account, to: token, data }, 'latest']); }
         catch (e) {
-          if (/revert/i.test(`${e?.message} ${e?.data?.message}`)) throw plainError('USDG refused this transfer. Its issuer can pause transfers or freeze addresses.');
+          if (/revert/i.test(`${e?.message} ${e?.data?.message}`)) throw plainError(t.refused);
           throw e;
         }
-        await transact({ from: D.account, to: APP_NET.usdg, data }, sent); keepAck(v);
+        await transact({ from: D.account, to: token, data }, sent); keepAck(v);
       } : async sent => { await transact({ from: D.account, to: D.vault, value }, sent); keepAck(v); };
       done = 'Deposit received by the vault.';
     } else if (kind === 'withdraw') {
@@ -3423,7 +3449,7 @@ function appSubmit(form) {
     } else if (kind === 'rescue') {
       const token = parseAddress(v.token, 'Token');
       if (same(token, D.vault)) throw plainError('That is the vault itself. Paste the address of the token contract.');
-      if (unit().key === 'usdg' && same(token, APP_NET.usdg)) throw plainError('That is the vault’s own currency. Use “Withdraw” for it.');
+      if (isToken(unit().key) && same(token, TOKENS[unit().key].address())) throw plainError('That is the vault’s own currency. Use “Withdraw” for it.');
       wait = 'Checking the token…';
       job = async sent => {
         const held = await tokenHeld(token, D.vault);
@@ -3435,7 +3461,7 @@ function appSubmit(form) {
     } else if (kind === 'payee') {
       const address = parseAddress(v.address, 'Payee'), name = clean(v.name || '').trim();
       if (textBytes(name) > 40) throw plainError('The name is too long.');
-      if (unit().key === 'usdg' && same(address, APP_NET.usdg)) throw plainError('That is the USDG token itself, not a payee.');
+      if (isToken(unit().key) && same(address, TOKENS[unit().key].address())) throw plainError(`That is the ${unit().symbol} token itself, not a payee.`);
       job = sent => write('setPayee', [address, name, true], sent); done = 'Payee approved.';
     } else if (kind === 'agent') {
       const address = parseAddress(v.address, 'Agent'), name = clean(v.name || '').trim();
@@ -3625,7 +3651,7 @@ function network() {
   const M = NETS.mainnet;
   const html = `
   ${pageHero('Network', 'Built for Robinhood Chain',
-    ['Robinhood Chain is an Ethereum-compatible Layer 2 network. Loomgate vaults are standard Solidity contracts, and the app works with real ETH and USDG.'],
+    ['Robinhood Chain is an Ethereum-compatible Layer 2 network. Loomgate vaults are standard Solidity contracts, and the app works with real ETH, USDG and LOOM.'],
     `<div class="actions enter" style="--d:300ms"><button type="button" class="btn" data-addnet="mainnet">Add network to wallet</button><a class="more" href="#/app">Open the app <b>+</b></a></div><div class="note" id="netnote" role="status"></div>`)}
   <section class="sec wrap">${label('Live from the chain')}<div class="lives">${liveCard('mainnet')}</div><p class="note">Read by your browser from Robinhood’s public endpoint${CONFIG.liveBackups === false ? '' : ' and, if it does not answer, from public endpoints run by PublicNode or dRPC'}. Public endpoints are rate limited, and Robinhood’s documentation does not recommend its own for production use.</p></section>
   <section class="sec wrap">${label('Connection details')}<div class="narrow wide-narrow stacked">${tableHtml([['Setting', 'Value'],
@@ -3658,13 +3684,13 @@ function sourceBlock(key, file, title, art) {
 function contractPage() {
   const html = `
   ${pageHero('Contract', 'The vault contracts, in the open',
-    ['One vault per owner and currency, in ETH or USDG. No administrator, no upgrade switch, no fee. Read it before you use it.'], `<div class="enter" style="--d:300ms">${riskNote()}</div>`)}
+    ['One vault per owner and currency, in ETH, USDG or LOOM. No administrator, no upgrade switch, no fee. Read it before you use it.'], `<div class="enter" style="--d:300ms">${riskNote()}</div>`)}
   <section class="sec wrap">${label('What the code enforces')}${plist([['Only the owner changes rules.', 'Agents cannot raise limits, approve payees or approve their own requests.'], ['Approved payees only.', 'Any other address is refused.'], ['Two spending caps.', 'Per single payment and per UTC day.'], ['A person for larger amounts.', 'Above the threshold nothing moves until the owner approves, and the current rules are checked again.'], ['Revoke and pause.', 'Revoking an agent also kills its waiting requests. Pausing stops all payments; the owner can still withdraw.'], ['A short queue.', 'An agent can have at most 10 requests waiting.']])}</section>
   <section class="sec wrap">${label('What it does not do')}${plist([['No audit yet.', 'It may contain faults that tests did not find.'], ['No delivery or price check.', 'It cannot know whether you got what you paid for.'], ['One currency per vault.', 'An ETH vault pays ETH and a USDG vault pays USDG. The owner can return a standard token sent by mistake. NFTs and unusual tokens may stay stuck.'], ['No control over USDG.', 'Its issuer, Paxos, can pause transfers, freeze addresses and update the token. A vault cannot overrule that.'], ['No owner recovery.', 'If the owner key is lost, the funds stay locked.'], ['Daily limits reset at 00:00 UTC.', 'Around that moment an agent can use two days of limit within minutes.'], ['No privacy.', 'Amounts, addresses and notes are public on the chain.']])}</section>
   <section class="sec wrap">${label('Functions')}<div class="narrow wide-narrow stacked">${tableHtml([['Function', 'Who', 'Purpose'], ['<code>setPayee</code>', 'Owner', 'Approve or block an address'], ['<code>setAgent</code> · <code>revokeAgent</code>', 'Owner', 'Give an agent limits, or take them away'], ['<code>requestPayment</code>', 'Agent', 'Pay now, or queue for approval'], ['<code>approve</code> · <code>reject</code>', 'Owner', 'Decide a waiting request'], ['<code>setPaused</code> · <code>withdraw</code>', 'Owner', 'Emergency stop and take funds out'], ['<code>rescueToken</code>', 'Owner', 'Return a token sent by mistake'], ['<code>overview</code> · <code>getAgents</code> · <code>getPayees</code> · <code>getPending</code> · <code>getRequests</code>', 'Anyone', 'Read the vault']])}</div></section>
   <section class="sec wrap" id="source">${label('Source code')}
     <p class="copy rv" style="margin-top:20px">Compiler ${esc(VAULT.compiler.split('+')[0])} · optimiser on, 200 runs · EVM version paris. Use these settings to verify a deployed vault on the explorer. A USDG vault takes one constructor argument, the token address.</p>
-    ${sourceBlock('eth', 'LoomgateVault.sol', 'The ETH vault', VAULT)}${sourceBlock('usdg', 'LoomgateTokenVault.sol', 'The USDG vault', TOKEN_VAULT)}</section>
+    ${sourceBlock('eth', 'LoomgateVault.sol', 'The ETH vault', VAULT)}${sourceBlock('usdg', 'LoomgateTokenVault.sol', 'The token vault (USDG and LOOM)', TOKEN_VAULT)}</section>
   ${cta('Prefer to try before reading?', 'The simulator follows the same checks in the same order.', `<div class="actions center"><a class="btn" href="#/simulator">Open the simulator</a></div>`)}`;
   return { html, title: 'Contract', desc: 'Source code, checks and limits of the Loomgate vault contracts.' };
 }

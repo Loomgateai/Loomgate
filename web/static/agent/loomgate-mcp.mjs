@@ -40933,7 +40933,9 @@ var NET = {
   id: 4663,
   rpc: "https://rpc.mainnet.chain.robinhood.com",
   explorer: "https://robinhoodchain.blockscout.com",
-  usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+  usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  // USDG, the address in Robinhood Chain's and Paxos's documentation
+  loom: "0xD75AE454Af29F869f0dc96C94AC6886528C54C7F"
 };
 var DECIMALS = [{ type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "uint8" }] }];
 var ENABLED = (process.env.LOOMGATE_NETWORK || "").trim().toLowerCase() === "mainnet";
@@ -40993,21 +40995,23 @@ async function connect() {
     };
     return mask(code) === mask(deployedBytecode);
   };
-  const kind = ["ETH", "USDG"].find((k) => is(VAULTS[k]));
-  if (!kind) throw new Stop("LOOMGATE_VAULT does not point to a Loomgate vault on this network.");
+  const found = ["ETH", "USDG"].find((k) => is(VAULTS[k]));
+  if (!found) throw new Stop("LOOMGATE_VAULT does not point to a Loomgate vault on this network.");
+  let kind = "ETH";
   const read = (functionName, args = []) => client.readContract({ address: vault, abi: ABI, functionName, args });
   let decimals = 18;
-  if (kind === "USDG") {
+  if (found === "USDG") {
     const token = await client.readContract({ address: vault, abi: VAULTS.USDG.abi, functionName: "token" });
-    if (!same(token, NET.usdg)) throw new Stop("This vault pays in a different token. The connector works with vaults for ETH and USDG.");
+    kind = same(token, NET.usdg) ? "USDG" : same(token, NET.loom) ? "LOOM" : null;
+    if (!kind) throw new Stop("This vault pays in a different token. The connector works with vaults for ETH, USDG and LOOM.");
     try {
-      decimals = await client.readContract({ address: NET.usdg, abi: DECIMALS, functionName: "decimals" });
+      decimals = await client.readContract({ address: token, abi: DECIMALS, functionName: "decimals" });
     } catch {
-      throw new Stop("Could not read the USDG token on this network. Nothing was sent.");
+      throw new Stop(`Could not read the ${kind} token on this network. Nothing was sent.`);
     }
   }
   const money = (value) => `${formatUnits(value, decimals)} ${kind}`;
-  const unit = { symbol: kind, decimals, field: `amount_${kind.toLowerCase()}`, example: kind === "ETH" ? "0.001" : "5" };
+  const unit = { symbol: kind, decimals, field: `amount_${kind.toLowerCase()}`, example: { ETH: "0.001", USDG: "5", LOOM: "100" }[kind] };
   const link = (hash3) => chainId === NET.id ? `${NET.explorer}/tx/${hash3}` : void 0;
   return { client, account, vault, chainId, read, link, money, unit };
 }
@@ -41067,9 +41071,9 @@ async function getRules() {
     my_requests_waiting: pending.filter((r) => same(r.agent, ctx.account.address)).length
   };
 }
-async function requestPayment({ payee, amount_eth, amount_usdg, memo = "" }) {
+async function requestPayment({ payee, amount_eth, amount_usdg, amount_loom, memo = "" }) {
   const ctx = await connect(), { symbol, decimals, field, example } = ctx.unit;
-  const given = Object.entries({ amount_eth, amount_usdg }).filter(([, v]) => v !== void 0);
+  const given = Object.entries({ amount_eth, amount_usdg, amount_loom }).filter(([, v]) => v !== void 0);
   if (given.length !== 1 || given[0][0] !== field) throw new Stop(`Nothing was sent. This vault pays in ${symbol}: give the amount as ${field}, and no other amount.`);
   const amountText = String(given[0][1]).trim();
   if (!new RegExp(`^\\d{1,12}(\\.\\d{1,${decimals}})?$`).test(amountText)) throw new Stop(`${field} must be a plain decimal number of ${symbol} with at most ${decimals} decimal places, for example "${example}".`);
@@ -41164,7 +41168,7 @@ var answer = (job) => async (input) => {
   }
 };
 var server = new McpServer({ name: "loomgate", version: "0.2.0" });
-var funds = "REAL FUNDS on Robinhood Chain (ETH or USDG, whichever the vault holds)";
+var funds = "REAL FUNDS on Robinhood Chain (ETH, USDG or LOOM, whichever the vault holds)";
 server.registerTool("loomgate_get_rules", {
   title: "Read spending rules",
   description: "Read this agent’s spending limits in the Loomgate vault: what is left today, which amounts need the owner’s approval, approved payees and balances. Read-only. Call it before requesting a payment.",
@@ -41177,7 +41181,8 @@ server.registerTool("loomgate_request_payment", {
   inputSchema: {
     payee: external_exports.string().min(1).max(80).describe("Approved payee name or 0x address"),
     amount_eth: external_exports.string().min(1).max(40).optional().describe('Only for an ETH vault: amount in ETH as a decimal string, for example "0.001". loomgate_get_rules says which field to use.'),
-    amount_usdg: external_exports.string().min(1).max(40).optional().describe('Only for a USDG vault: amount in USDG as a decimal string, for example "5". Give exactly one of the two amount fields.'),
+    amount_usdg: external_exports.string().min(1).max(40).optional().describe('Only for a USDG vault: amount in USDG as a decimal string, for example "5". Give exactly one of the amount fields.'),
+    amount_loom: external_exports.string().min(1).max(40).optional().describe('Only for a LOOM vault: amount in LOOM as a decimal string, for example "100". Give exactly one of the amount fields.'),
     memo: external_exports.string().max(140).optional().describe("Short public note saying what this pays for. It is stored on-chain, so include nothing private.")
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }

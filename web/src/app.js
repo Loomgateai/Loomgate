@@ -206,7 +206,12 @@ function tokenCard() {
       <div class="ca"><span class="k">Contract address (CA)</span><code>${a}</code><button type="button" class="mini" data-copytext="${a}"><span>Copy CA</span></button><a class="mini ghost" href="${tokenUrl()}" target="_blank" rel="noopener">Explorer</a></div>
       <dl><div><dt>Name</dt><dd>LoomGate</dd></div><div><dt>Symbol</dt><dd>${sym}</dd></div><div><dt>Network</dt><dd>Robinhood Chain</dd></div><div><dt>Chain ID</dt><dd>4663</dd></div><div><dt>Decimals</dt><dd>18</dd></div><div><dt>Total supply</dt><dd data-supply>1,000,000,000</dd></div></dl>
     </div>
-    <p class="t-note">Only trust this address. Anyone can make a token with the same name. You do not need $${sym} to use a {b} vault: vaults pay in ETH or USDG. Not financial advice. Crypto assets are volatile and can lose all value.</p>
+    <div class="t-use"><h3>What $${sym} is for</h3><ul>
+      <li><b>Pay with $${sym}.</b> Create a vault that holds $${sym} and let your agents pay in it, with the same caps, approved payees and human approval as every other vault. <a class="u" href="#/app">Open the app</a></li>
+      <li><b>A voice in the roadmap.</b> Holders vote on which features we build first. <em>Coming next</em></li>
+      <li><b>Early access.</b> Try new features before they open to everyone. <em>Coming next</em></li>
+    </ul></div>
+    <p class="t-note">Only trust this address. Anyone can make a token with the same name. You never need $${sym} to use {b}: vaults in ETH or USDG stay free and open to everyone. $${sym} is not an investment product and carries no promise of profit. Not financial advice. Crypto assets are volatile and can lose all value.</p>
   </div></section>`;
 }
 /* total supply is read from the chain: the contract can burn, so the figure can go down */

@@ -80,7 +80,7 @@ CONTENT.en = {
     ]]
   ],
   roadmap: [
-    ['Built', 'paid', 'Available now', ['ETH and USDG vault contracts', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
+    ['Built', 'paid', 'Available now', ['ETH, USDG and $LOOM vaults', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
     ['Not built yet', 'waiting', 'Next', ['Tokens other than ETH and USDG', 'Session keys through account abstraction', 'Shared payee directory', 'Notifications for waiting approvals']],
     ['Not done yet', 'rejected', 'Review', ['Independent security audit', 'Publishing the audit report', 'Fixes for what the audit and users find']]
   ],

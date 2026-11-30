@@ -234,6 +234,42 @@ contract Dollar { mapping(address => uint256) public balanceOf; bool public paus
   ok('usdg: an unreadable token stops the connector', r.isError && /Could not read the USDG token/.test(r.text), r.text); await z2.close();
   await M.server.close();
 }
+/* a LOOM vault: a stand-in token with 18 decimals sits at the real $LOOM address */
+{
+  const LOOM = '0xD75AE454Af29F869f0dc96C94AC6886528C54C7F', L = n => parseUnits(n, 18);
+  const tokenArt = JSON.parse(fs.readFileSync(new URL('../contracts/artifact-token.json', import.meta.url)));
+  const source = `// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+contract Loom { mapping(address => uint256) public balanceOf;
+  function decimals() external pure returns (uint8) { return 18; }
+  function mint(address a, uint256 n) external { balanceOf[a] += n; }
+  function transfer(address to, uint256 n) external returns (bool) { balanceOf[msg.sender] -= n; balanceOf[to] += n; return true; } }`;
+  const built = JSON.parse(solc.compile(JSON.stringify({ language: 'Solidity', sources: { 'l.sol': { content: source } }, settings: { evmVersion: 'paris', outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } } } }))).contracts['l.sol'].Loom;
+  const Loom = { abi: built.abi, bytecode: '0x' + built.evm.bytecode.object };
+  const M = await chainWith(4663);
+  const make = async (abi, bytecode, args = []) => (await M.done(await M.wal.deployContract({ abi, bytecode, args }))).contractAddress;
+  const stand = await make(Loom.abi, Loom.bytecode);
+  await M.server.provider.request({ method: 'evm_setAccountCode', params: [LOOM, await M.pub.getCode({ address: stand })] });
+  const vault = await make(tokenArt.abi, tokenArt.bytecode, [LOOM]);
+  const write = async (address, abi, functionName, args) => M.done(await M.wal.writeContract({ address, abi, functionName, args }));
+  const V = (fn, args) => write(vault, tokenArt.abi, fn, args);
+  const held = who => M.pub.readContract({ address: LOOM, abi: Loom.abi, functionName: 'balanceOf', args: [who] });
+  await write(LOOM, Loom.abi, 'mint', [vault, L('5000')]);
+  await V('setAgent', [bot.address, 'Buyer', L('500'), L('2000'), L('200'), 0n]); await V('setPayee', [shop.address, 'Data API', true]);
+  await M.done(await M.wal.sendTransaction({ to: bot.address, value: E('0.5') }));
+  const x = await connect({ ...base, LOOMGATE_VAULT: vault, LOOMGATE_RPC: M.url });
+  r = await x.call('loomgate_get_rules');
+  ok('loom: rules in LOOM, fees in ETH', r.json?.vault_currency === 'LOOM' && r.json.pay_with === 'amount_loom' && r.json.largest_single_payment === '500 LOOM' && r.json.vault_balance === '5000 LOOM' && /^\d+(\.\d+)? ETH$/.test(r.json.agent_fee_balance), r.text);
+  r = await x.call('loomgate_request_payment', { payee: 'Data API', amount_usdg: '1' });
+  ok('loom refused: the USDG field', r.isError && /This vault pays in LOOM/.test(r.text), r.text);
+  r = await x.call('loomgate_request_payment', { payee: 'Data API', amount_loom: '150', memo: 'dataset' });
+  ok('loom: small payment paid', r.json?.result === 'paid' && r.json.amount === '150 LOOM' && await held(shop.address) === L('150'), r.text);
+  r = await x.call('loomgate_request_payment', { payee: 'Data API', amount_loom: '300' });
+  ok('loom: larger one waits', r.json?.result === 'waiting_for_owner' && await held(shop.address) === L('150'), r.text);
+  const pay = (await x.client.listTools()).tools.find(t => t.name === 'loomgate_request_payment');
+  ok('the LOOM amount field is optional and described', !pay.inputSchema.required.includes('amount_loom') && /LOOM vault/.test(pay.inputSchema.properties.amount_loom.description), JSON.stringify(pay.inputSchema));
+  await x.close(); await M.server.close();
+}
 ok('the agent key never appeared in any answer or log', !seen.join('\n').toLowerCase().includes(agentKey.slice(2).toLowerCase()) && !seen.join('\n').includes('SECRETSECRET'));
 await A.server.close(); fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

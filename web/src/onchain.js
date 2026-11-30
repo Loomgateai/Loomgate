@@ -14,7 +14,9 @@ const NETS = {
     publicRpc: 'https://rpc.mainnet.chain.robinhood.com',
     explorer: 'https://robinhoodchain.blockscout.com',
     /* USDG (Global Dollar), the address given in Robinhood Chain's and Paxos's documentation */
-    usdg: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168' }
+    usdg: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',
+    /* $LOOM, the Loomgate token: the address listed on loomgate.run */
+    loom: '0xD75AE454Af29F869f0dc96C94AC6886528C54C7F' }
 };
 const APP_NET = NETS.mainnet;                           // the one network the app writes to
 const DOCS_URL = 'https://docs.robinhood.com/chain/';
@@ -227,7 +229,7 @@ async function tokenHeld(token, holder) {
   try { return await tokenRead(token, 'balanceOf', [holder]); }
   catch (e) { throw plainError('Could not read a token balance at that address.'); }
 }
-/* Which Loomgate vault is at this address: 'eth', 'usdg', 'other' (a token vault for some other token) or null.
+/* Which Loomgate vault is at this address: 'eth', 'usdg', 'loom', 'other' (a token vault for some other token) or null.
    The code must be exactly one of the two contracts; only the owner and the token may differ. */
 async function vaultKind(address) {
   const code = String(await ask('eth_getCode', [address, 'latest'])).toLowerCase();
@@ -241,7 +243,7 @@ async function vaultKind(address) {
   if (!is(TOKEN_VAULT)) return null;
   const data = await ask('eth_call', [{ to: address, data: VIEM.encodeFunctionData({ abi: TOKEN_VAULT.abi, functionName: 'token' }) }, 'latest']);
   const token = VIEM.decodeFunctionResult({ abi: TOKEN_VAULT.abi, functionName: 'token', data });
-  return token.toLowerCase() === APP_NET.usdg.toLowerCase() ? 'usdg' : 'other';
+  return Object.keys(TOKENS).find(k => TOKENS[k].address().toLowerCase() === token.toLowerCase()) || 'other';
 }
 async function waitReceipt(hash, onTick) {
   for (let i = 0; i < 120; i++) {

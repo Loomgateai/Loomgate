@@ -4,6 +4,8 @@
 
 ### Added
 
+- **$LOOM vaults.** The app and the connector work with token vaults that hold $LOOM (`0xD75AE454Af29F869f0dc96C94AC6886528C54C7F`). The vault contract is unchanged: `LoomgateTokenVault` already takes the token at creation. LOOM payments are given as `amount_loom`
+- The home page explains what $LOOM is for, and that it is never needed to use a vault
 - **USDG vaults.** A second contract, `LoomgateTokenVault`, follows the same rules as the ETH vault and pays in one token fixed at creation. The ETH contract is unchanged
 - The app creates, opens, funds and manages ETH or USDG vaults, and shows both contract sources
 - The connector reads the vault's currency; USDG payments are given as `amount_usdg`
