@@ -909,7 +909,16 @@ const CONFIG = Object.assign({
 <header class="head" id="header"></header>
 <div class="menu" id="menu"></div>
 <div class="scrim"></div>
-<main id="app"></main>
+<main id="app">
+  <!-- Plain text for readers that do not run JavaScript (search engines, directories). The app replaces it on load. -->
+  <div style="max-width:760px;margin:0 auto;padding:40px 20px;font-family:sans-serif;line-height:1.6">
+    <h1>Loomgate: spending rules for AI agents on Robinhood Chain</h1>
+    <p>A spending vault you own: give an AI agent such as Claude a budget, approved payees and human approval. Payments in ETH or USDG on Robinhood Chain (chain ID 4663).</p>
+    <p>$LOOM token contract address (Robinhood Chain): <code>0xD75AE454Af29F869f0dc96C94AC6886528C54C7F</code><br>
+      Explorer: <a href="https://robinhoodchain.blockscout.com/token/0xD75AE454Af29F869f0dc96C94AC6886528C54C7F">robinhoodchain.blockscout.com/token/0xD75AE454Af29F869f0dc96C94AC6886528C54C7F</a></p>
+    <p>Source code: <a href="https://github.com/Loomgateai/Loomgate">github.com/Loomgateai/Loomgate</a> (MIT licence) · X: <a href="https://x.com/LoomgateAI">@LoomgateAI</a></p>
+  </div>
+</main>
 <footer class="foot" id="footer"></footer>
 <noscript><p style="padding:40px 20px;font-family:sans-serif">Please enable JavaScript to view this site.</p></noscript>
 <script>
