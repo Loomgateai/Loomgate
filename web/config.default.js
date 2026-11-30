@@ -22,6 +22,13 @@ window.SITE_CONFIG = {
   formEndpoint: '',          // 'https://formspree.io/f/xxxxxxx'
   contactEmail: '',          // 'hello@your-domain.com'
 
+  /* ---- $LOOM token -----------------------------------------------------
+     tokenAddress : the token contract on Robinhood Chain, shown with a copy
+                    button on the home page and in the footer. '' hides it.
+                    Paste it from the explorer: never type it by hand. */
+  tokenAddress: '0xD75AE454Af29F869f0dc96C94AC6886528C54C7F',
+  tokenSymbol: 'LOOM',
+
   /* ---- Social links -------------------------------------------------- */
   xUrl: 'https://x.com/LoomgateAI',
   githubUrl: '',             // 'https://github.com/owner/repo'  (empty = the icon opens the contract code on the site)

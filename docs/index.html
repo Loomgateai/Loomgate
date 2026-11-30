@@ -848,6 +848,27 @@ a.btn[download]{text-align:center}
 
 /* ================= KEY FACTS, CONTACT ON X, WALLET LINKS ================= */
 .keyfacts{margin-top:28px}
+/* ============ $LOOM TOKEN ============ */
+.token{margin-top:28px;background:var(--ink);color:#fff;border-radius:18px;padding:26px 20px;display:grid;gap:22px}
+.token .pill{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:6px 13px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+.token .pill i{width:8px;height:8px;border-radius:50%;background:#7fd08f;box-shadow:0 0 0 0 rgba(127,208,143,.6);animation:livepulse 1.8s infinite}
+@keyframes livepulse{70%{box-shadow:0 0 0 9px rgba(127,208,143,0)}100%{box-shadow:0 0 0 0 rgba(127,208,143,0)}}
+@media (prefers-reduced-motion:reduce){.token .pill i{animation:none}}
+.token h2{margin-top:16px;font-size:clamp(34px,5vw,60px);color:#fff}
+.token p.t-lead{margin-top:10px;color:rgba(255,255,255,.72);font-size:14.5px;max-width:30em}
+.ca{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px}
+.ca .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6);width:100%}
+.ca code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(11px,3vw,15px);overflow-wrap:anywhere;flex:1 1 100%;min-width:0}
+.token .mini{background:#fff;color:var(--ink);border-color:#fff;padding:7px 14px}
+.token .mini.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.token dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden}
+.token dl div{background:var(--ink);padding:12px 14px;min-width:0}
+.token dt{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.token dd{margin-top:4px;font-size:14.5px;overflow-wrap:anywhere}
+.token .t-note{font-size:12px;color:rgba(255,255,255,.55);line-height:1.55}
+@media (min-width:960px){.token{grid-template-columns:1.05fr 1fr;padding:40px;gap:26px 48px;align-items:start}.token .t-note{grid-column:1/-1}.token dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.foot .ca-line{margin-top:10px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.foot .ca-line code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
 .kf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
 .kf > div{background:var(--bg);padding:18px 14px 20px;min-width:0}
 .kf b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(19px,2vw,25px);line-height:1.2;letter-spacing:-.01em}
@@ -878,6 +899,7 @@ a.btn[download]{text-align:center}
 /* Defaults. In the hosted package, change these in config.js, not here. */
 const CONFIG = Object.assign({
   brand: 'Loomgate', product: 'Loomgate OS', year: '2026',
+  tokenAddress: '0xD75AE454Af29F869f0dc96C94AC6886528C54C7F', tokenSymbol: 'LOOM',
   formEndpoint: '', contactEmail: '', xUrl: 'https://x.com/LoomgateAI', githubUrl: '', mainnetRpc: '', liveBackups: true,
   companyName: '', companyAddress: '',
   jurisdiction: 'the Republic of Indonesia',
@@ -1636,6 +1658,35 @@ function glassCards() {
     </article>`).join('');
 }
 
+/* ---------------------------------------------------------------- $LOOM token */
+const tokenUrl = () => `${NETS.mainnet.explorer}/token/${CONFIG.tokenAddress}`;
+function tokenCard() {
+  if (!CONFIG.tokenAddress) return '';
+  const a = esc(CONFIG.tokenAddress), sym = esc(CONFIG.tokenSymbol || 'LOOM');
+  return `<section class="wrap" id="token" aria-label="$${sym} token"><div class="token rv">
+    <div><span class="pill"><i></i>Live now</span><h2>$${sym} is live.</h2><p class="t-lead">The {b} token on Robinhood Chain. Copy the contract address from here and check it on the explorer before you trade.</p></div>
+    <div style="display:grid;gap:14px;min-width:0">
+      <div class="ca"><span class="k">Contract address (CA)</span><code>${a}</code><button type="button" class="mini" data-copytext="${a}"><span>Copy CA</span></button><a class="mini ghost" href="${tokenUrl()}" target="_blank" rel="noopener">Explorer</a></div>
+      <dl><div><dt>Name</dt><dd>LoomGate</dd></div><div><dt>Symbol</dt><dd>${sym}</dd></div><div><dt>Network</dt><dd>Robinhood Chain</dd></div><div><dt>Chain ID</dt><dd>4663</dd></div><div><dt>Decimals</dt><dd>18</dd></div><div><dt>Total supply</dt><dd data-supply>1,000,000,000</dd></div></dl>
+    </div>
+    <p class="t-note">Only trust this address. Anyone can make a token with the same name. You do not need $${sym} to use a {b} vault: vaults pay in ETH or USDG. Not financial advice. Crypto assets are volatile and can lose all value.</p>
+  </div></section>`;
+}
+/* total supply is read from the chain: the contract can burn, so the figure can go down */
+function tokenSupply() {
+  const el = $('[data-supply]'); if (!el) return;
+  let alive = true; cleanups.push(() => { alive = false; });
+  (async () => {
+    for (const [, url] of NETS.mainnet.sources) {
+      try {
+        const v = VIEM.hexToBigInt(await rpc(url, 'eth_call', [{ to: CONFIG.tokenAddress, data: '0x18160ddd' }, 'latest']));
+        if (!alive) return;
+        el.textContent = (v / 10n ** 18n).toLocaleString('en-US'); el.title = 'Read from the chain just now';
+        return;
+      } catch (e) { if (netBlocked) return; }
+    }
+  })();
+}
 function home() {
   const H = C.hero, F = C.flow;
   const html = `
@@ -1680,6 +1731,7 @@ function home() {
     <div class="rv" style="--d:160ms"><b>Open source code</b><span><a class="u" href="#/contract">Read the one MIT-licensed contract</a> before you use it.</span></div>
     <div class="rv" style="--d:240ms"><b>Robinhood Chain</b><span>An Ethereum-compatible Layer 2. Chain ID 4663.</span></div>
   </div></section>
+  ${tokenCard()}
 
   <section class="sec wrap">
     ${label('What it is')}
@@ -2032,7 +2084,7 @@ function chrome() {
   $('#menu').innerHTML = T(items.map(([n, h], i) => `<a class="m" style="--i:${i}" href="${esc(h)}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('') + open);
   const col = (t, l) => `<div><h4>${t}</h4>${l.map(([n, h]) => `<a href="${h}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('')}</div>`;
   $('#footer').innerHTML = T(`<div class="wrap"><div class="top">
-      <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${socialLinks()}</div>
+      <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${CONFIG.tokenAddress ? `<p class="ca-line">$${esc(CONFIG.tokenSymbol || 'LOOM')} CA: <code>${esc(CONFIG.tokenAddress)}</code> <button type="button" class="mini" data-copytext="${esc(CONFIG.tokenAddress)}"><span>Copy</span></button></p>` : ''}${socialLinks()}</div>
       <div class="fcols">
         ${col('Product', [['App', '#/app'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Contract', '#/contract']])}
         ${col('Explore', [['What agents pay for', '#/pay'], ['Use cases', '#/cases'], ['Roadmap', '#/roadmap'], ['FAQ', '#/faq'], ['About', '#/about'], ['Contact', '#/contact']])}
@@ -3933,7 +3985,7 @@ function render(key) {
   currentKey = key;
   if (key === 'contact') { fillForm(); paintContact(); }
 }
-function startEffects() { reveals(); typewriter(); diagram(); journey(); tilt(); liveCards(); progressBar(); pageControls(); liveStatus(); dappStart(); simStart(); payStart(); }
+function startEffects() { tokenSupply(); reveals(); typewriter(); diagram(); journey(); tilt(); liveCards(); progressBar(); pageControls(); liveStatus(); dappStart(); simStart(); payStart(); }
 
 function route() {
   const { key, anchor } = parseHash();

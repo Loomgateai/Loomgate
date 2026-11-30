@@ -195,6 +195,35 @@ function glassCards() {
     </article>`).join('');
 }
 
+/* ---------------------------------------------------------------- $LOOM token */
+const tokenUrl = () => `${NETS.mainnet.explorer}/token/${CONFIG.tokenAddress}`;
+function tokenCard() {
+  if (!CONFIG.tokenAddress) return '';
+  const a = esc(CONFIG.tokenAddress), sym = esc(CONFIG.tokenSymbol || 'LOOM');
+  return `<section class="wrap" id="token" aria-label="$${sym} token"><div class="token rv">
+    <div><span class="pill"><i></i>Live now</span><h2>$${sym} is live.</h2><p class="t-lead">The {b} token on Robinhood Chain. Copy the contract address from here and check it on the explorer before you trade.</p></div>
+    <div style="display:grid;gap:14px;min-width:0">
+      <div class="ca"><span class="k">Contract address (CA)</span><code>${a}</code><button type="button" class="mini" data-copytext="${a}"><span>Copy CA</span></button><a class="mini ghost" href="${tokenUrl()}" target="_blank" rel="noopener">Explorer</a></div>
+      <dl><div><dt>Name</dt><dd>LoomGate</dd></div><div><dt>Symbol</dt><dd>${sym}</dd></div><div><dt>Network</dt><dd>Robinhood Chain</dd></div><div><dt>Chain ID</dt><dd>4663</dd></div><div><dt>Decimals</dt><dd>18</dd></div><div><dt>Total supply</dt><dd data-supply>1,000,000,000</dd></div></dl>
+    </div>
+    <p class="t-note">Only trust this address. Anyone can make a token with the same name. You do not need $${sym} to use a {b} vault: vaults pay in ETH or USDG. Not financial advice. Crypto assets are volatile and can lose all value.</p>
+  </div></section>`;
+}
+/* total supply is read from the chain: the contract can burn, so the figure can go down */
+function tokenSupply() {
+  const el = $('[data-supply]'); if (!el) return;
+  let alive = true; cleanups.push(() => { alive = false; });
+  (async () => {
+    for (const [, url] of NETS.mainnet.sources) {
+      try {
+        const v = VIEM.hexToBigInt(await rpc(url, 'eth_call', [{ to: CONFIG.tokenAddress, data: '0x18160ddd' }, 'latest']));
+        if (!alive) return;
+        el.textContent = (v / 10n ** 18n).toLocaleString('en-US'); el.title = 'Read from the chain just now';
+        return;
+      } catch (e) { if (netBlocked) return; }
+    }
+  })();
+}
 function home() {
   const H = C.hero, F = C.flow;
   const html = `
@@ -239,6 +268,7 @@ function home() {
     <div class="rv" style="--d:160ms"><b>Open source code</b><span><a class="u" href="#/contract">Read the one MIT-licensed contract</a> before you use it.</span></div>
     <div class="rv" style="--d:240ms"><b>Robinhood Chain</b><span>An Ethereum-compatible Layer 2. Chain ID 4663.</span></div>
   </div></section>
+  ${tokenCard()}
 
   <section class="sec wrap">
     ${label('What it is')}
@@ -591,7 +621,7 @@ function chrome() {
   $('#menu').innerHTML = T(items.map(([n, h], i) => `<a class="m" style="--i:${i}" href="${esc(h)}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('') + open);
   const col = (t, l) => `<div><h4>${t}</h4>${l.map(([n, h]) => `<a href="${h}"${h.startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('')}</div>`;
   $('#footer').innerHTML = T(`<div class="wrap"><div class="top">
-      <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${socialLinks()}</div>
+      <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${CONFIG.tokenAddress ? `<p class="ca-line">$${esc(CONFIG.tokenSymbol || 'LOOM')} CA: <code>${esc(CONFIG.tokenAddress)}</code> <button type="button" class="mini" data-copytext="${esc(CONFIG.tokenAddress)}"><span>Copy</span></button></p>` : ''}${socialLinks()}</div>
       <div class="fcols">
         ${col('Product', [['App', '#/app'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Contract', '#/contract']])}
         ${col('Explore', [['What agents pay for', '#/pay'], ['Use cases', '#/cases'], ['Roadmap', '#/roadmap'], ['FAQ', '#/faq'], ['About', '#/about'], ['Contact', '#/contact']])}
@@ -1139,7 +1169,7 @@ function render(key) {
   currentKey = key;
   if (key === 'contact') { fillForm(); paintContact(); }
 }
-function startEffects() { reveals(); typewriter(); diagram(); journey(); tilt(); liveCards(); progressBar(); pageControls(); liveStatus(); dappStart(); simStart(); payStart(); }
+function startEffects() { tokenSupply(); reveals(); typewriter(); diagram(); journey(); tilt(); liveCards(); progressBar(); pageControls(); liveStatus(); dappStart(); simStart(); payStart(); }
 
 function route() {
   const { key, anchor } = parseHash();
