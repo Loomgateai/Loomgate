@@ -80,8 +80,8 @@ CONTENT.en = {
     ]]
   ],
   roadmap: [
-    ['Built', 'paid', 'Available now', ['ETH, USDG and $LOOM vaults', 'Web dashboard', 'Simulator', 'MCP connector for agents', 'Network status page']],
-    ['Not built yet', 'waiting', 'Next', ['Tokens other than ETH and USDG', 'Session keys through account abstraction', 'Shared payee directory', 'Notifications for waiting approvals']],
+    ['Built', 'paid', 'Available now', ['ETH, USDG and $LOOM vaults', 'Web dashboard', 'Spending reports and CSV export', 'Rule templates for new agents', 'Daily caps per payee', 'Two-person approval for teams', 'Simulator', 'MCP connector for agents', 'Network status page']],
+    ['Not built yet', 'waiting', 'Next', ['Verified payee directory: first listings', 'Notifications for waiting approvals', 'Session keys through account abstraction', 'Tokens other than ETH, USDG and LOOM']],
     ['Not done yet', 'rejected', 'Review', ['Independent security audit', 'Publishing the audit report', 'Fixes for what the audit and users find']]
   ],
   cases: [

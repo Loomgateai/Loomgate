@@ -7,7 +7,7 @@ pragma solidity 0.8.28;
 /// @dev This code has NOT had an independent audit. Funds placed in a vault are at risk.
 ///      The vault pays in ETH only. Daily limits reset at 00:00 UTC.
 contract LoomgateVault {
-    uint256 public constant VERSION = 2;
+    uint256 public constant VERSION = 3;
     uint256 private constant MAX_TEXT = 140;
     uint256 private constant MAX_NAME = 40;
     uint256 public constant MAX_WAITING_PER_AGENT = 10;
@@ -60,6 +60,25 @@ contract LoomgateVault {
     mapping(uint256 => uint256) private _pendingSlot; // request id => index in _pending + 1
     mapping(address => uint256) private _waitingBy;
 
+    // per-payee cap: the most one payee may receive per UTC day, across all agents (0 = no cap of its own)
+    struct PayeeLimit {
+        uint128 dailyCap;
+        uint32 day; // UTC day that paidToday belongs to
+        uint128 paidToday; // counted while a cap is set
+    }
+    mapping(address => PayeeLimit) private _payeeLimits;
+
+    // two-person approval: above coApproveAbove, a payment waits for the owner AND the co-approver
+    address public coApprover; // address(0) = off
+    uint128 public coApproveAbove;
+    uint32 private _coEpoch; // goes up on every change, so signatures given before it no longer count
+    struct Approval {
+        uint32 coEpoch;
+        bool byOwner;
+        bool byCo;
+    }
+    mapping(uint256 => Approval) private _approvals;
+
     event Deposited(address indexed from, uint256 amount);
     event Withdrawn(uint256 amount);
     event TokenRescued(address indexed token, uint256 amount);
@@ -70,6 +89,9 @@ contract LoomgateVault {
     event PaymentRequested(uint256 indexed id, address indexed agent, address indexed payee, uint256 amount, string memo);
     event PaymentMade(uint256 indexed id, address indexed agent, address indexed payee, uint256 amount, string memo);
     event PaymentRejected(uint256 indexed id);
+    event PayeeLimitSet(address indexed payee, uint128 dailyCap);
+    event CoApproverSet(address indexed coApprover, uint128 above);
+    event PaymentApproved(uint256 indexed id, address indexed by);
 
     error NotOwner();
     error VaultPaused();
@@ -87,6 +109,8 @@ contract LoomgateVault {
     error TooManyWaiting();
     error TransferFailed();
     error Reentrancy();
+    error OverPayeeLimit();
+    error NotApprover();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -142,7 +166,7 @@ contract LoomgateVault {
         uint64 expiresAt
     ) external onlyOwner {
         // the agent must hold its own key, never the owner key
-        if (agent == address(0) || agent == owner || agent == address(this)) revert BadAddress();
+        if (agent == address(0) || agent == owner || agent == address(this) || agent == coApprover) revert BadAddress();
         if (bytes(name).length > MAX_NAME) revert TextTooLong();
         if (perPayment == 0 || dailyLimit < perPayment) revert BadLimits();
         if (expiresAt != 0 && expiresAt <= block.timestamp) revert BadLimits();
@@ -181,18 +205,61 @@ contract LoomgateVault {
         emit PayeeSet(payee, name, allowed);
     }
 
-    /// @notice Pays a waiting request. The rules in force now still apply.
-    function approve(uint256 id) external onlyOwner nonReentrant {
+    /// @notice Caps what one payee can receive per UTC day, whichever agent pays. 0 removes the cap.
+    ///         Payments are counted from the moment a cap is set.
+    function setPayeeLimit(address payee, uint128 dailyCap) external onlyOwner {
+        if (!_payees[payee].listed) revert PayeeNotAllowed();
+        PayeeLimit storage pl = _payeeLimits[payee];
+        if (pl.dailyCap == 0 && dailyCap != 0) {
+            pl.day = _today();
+            pl.paidToday = 0;
+        }
+        pl.dailyCap = dailyCap;
+        emit PayeeLimitSet(payee, dailyCap);
+    }
+
+    /// @notice Names a second person who must also approve payments above `above`.
+    ///         address(0) turns two-person approval off. Any change voids signatures already given.
+    function setCoApprover(address who, uint128 above) external onlyOwner {
+        if (who == owner || who == address(this) || _agents[who].listed) revert BadAddress();
+        coApprover = who;
+        coApproveAbove = above;
+        _coEpoch += 1;
+        emit CoApproverSet(who, above);
+    }
+
+    /// @notice Pays a waiting request. The rules in force now still apply. Above the two-person
+    ///         threshold, the owner and the co-approver must both call this before anything is paid.
+    function approve(uint256 id) external nonReentrant {
+        bool byOwner = msg.sender == owner;
+        bool byCo = coApprover != address(0) && msg.sender == coApprover;
+        if (!byOwner && !byCo) revert NotOwner();
         Request storage r = _pendingRequest(id);
         Agent storage a = _agents[r.agent];
         if (!a.active || a.epoch != r.agentEpoch) revert AgentInactive();
         _check(a, r.payee, r.amount);
         if (address(this).balance < r.amount) revert InsufficientBalance();
+        if (_needsTwo(r.amount)) {
+            Approval storage s = _approvals[id];
+            if (s.coEpoch != _coEpoch) {
+                s.coEpoch = _coEpoch;
+                s.byOwner = false;
+                s.byCo = false;
+            }
+            if (byOwner) s.byOwner = true;
+            else s.byCo = true;
+            emit PaymentApproved(id, msg.sender);
+            if (!(s.byOwner && s.byCo)) return;
+        } else if (!byOwner) {
+            revert NotApprover(); // below the threshold the owner decides alone
+        }
         _dropPending(id);
         _pay(id, r, a);
     }
 
-    function reject(uint256 id) external onlyOwner {
+    /// @notice The owner or the co-approver can turn a waiting request down.
+    function reject(uint256 id) external {
+        if (msg.sender != owner && (coApprover == address(0) || msg.sender != coApprover)) revert NotOwner();
         Request storage r = _pendingRequest(id);
         r.status = Status.Rejected;
         _dropPending(id);
@@ -212,7 +279,7 @@ contract LoomgateVault {
         if (!a.active) revert AgentInactive();
         if (bytes(memo).length > MAX_TEXT) revert TextTooLong();
         _check(a, payee, amount);
-        bool waits = amount > a.approvalAbove;
+        bool waits = amount > a.approvalAbove || _needsTwo(amount);
         if (!waits && address(this).balance < amount) revert InsufficientBalance();
 
         id = _requests.length;
@@ -277,6 +344,33 @@ contract LoomgateVault {
         for (uint256 i = 0; i < size; i++) page[i] = _requests[offset + i];
     }
 
+    /// @notice Each payee's daily cap and what is left of it today (0 cap = no cap of its own).
+    function getPayeeLimits()
+        external
+        view
+        returns (address[] memory list, uint128[] memory dailyCap, uint256[] memory leftToday)
+    {
+        list = _payeeList;
+        dailyCap = new uint128[](list.length);
+        leftToday = new uint256[](list.length);
+        for (uint256 i = 0; i < list.length; i++) {
+            PayeeLimit storage pl = _payeeLimits[list[i]];
+            dailyCap[i] = pl.dailyCap;
+            if (pl.dailyCap != 0) {
+                uint256 got = pl.day == _today() ? pl.paidToday : 0;
+                if (pl.dailyCap > got) leftToday[i] = pl.dailyCap - got;
+            }
+        }
+    }
+
+    /// @notice Whether a request needs two signatures now, and which of them it has.
+    function getApproval(uint256 id) external view returns (bool needsTwo, bool byOwner, bool byCo) {
+        if (id >= _requests.length) revert NotPending();
+        needsTwo = _needsTwo(_requests[id].amount);
+        Approval storage s = _approvals[id];
+        if (s.coEpoch == _coEpoch) (byOwner, byCo) = (s.byOwner, s.byCo);
+    }
+
     function getPending() external view returns (uint256[] memory ids, Request[] memory data) {
         ids = _pending;
         data = new Request[](ids.length);
@@ -297,6 +391,15 @@ contract LoomgateVault {
         if (amount > a.perPayment) revert OverPaymentLimit();
         uint256 spent = a.day == _today() ? a.spentToday : 0;
         if (spent + amount > a.dailyLimit) revert OverDailyLimit();
+        PayeeLimit storage pl = _payeeLimits[payee];
+        if (pl.dailyCap != 0) {
+            uint256 got = pl.day == _today() ? pl.paidToday : 0;
+            if (got + amount > pl.dailyCap) revert OverPayeeLimit();
+        }
+    }
+
+    function _needsTwo(uint128 amount) private view returns (bool) {
+        return coApprover != address(0) && amount > coApproveAbove;
     }
 
     function _pendingRequest(uint256 id) private view returns (Request storage r) {
@@ -321,6 +424,14 @@ contract LoomgateVault {
             a.spentToday = 0;
         }
         a.spentToday += r.amount;
+        PayeeLimit storage pl = _payeeLimits[r.payee];
+        if (pl.dailyCap != 0) {
+            if (pl.day != today) {
+                pl.day = today;
+                pl.paidToday = 0;
+            }
+            pl.paidToday += r.amount;
+        }
         r.status = Status.Paid;
         emit PaymentMade(id, r.agent, r.payee, r.amount, r.memo);
         (bool ok, ) = r.payee.call{value: r.amount}("");

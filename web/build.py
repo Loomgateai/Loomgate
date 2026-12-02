@@ -145,11 +145,16 @@ vault['source'] = (contracts / 'LoomgateVault.sol').read_text(encoding='utf-8')
 token_artifact = json.loads((contracts / 'artifact-token.json').read_text())
 token_vault = {k: token_artifact[k] for k in ('abi', 'bytecode', 'deployedBytecode', 'immutables', 'compiler')}
 token_vault['source'] = (contracts / 'LoomgateTokenVault.sol').read_text(encoding='utf-8')
+# released contracts that vaults already on chain may use: recognised, never deployed again
+legacy = []
+for kind, f in (('eth', 'artifact-v0.4.json'), ('token', 'artifact-token-v0.4.json')):
+    a = json.loads((contracts / f).read_text())
+    legacy.append({'kind': kind, 'version': '0.4', 'deployedBytecode': a['deployedBytecode'], 'immutables': a['immutables']})
 vendor = (root / 'vendor' / 'viem.min.js').read_text(encoding='utf-8')
 assert '</script' not in vendor.lower()
 
 content = '\n'.join([
-    '/* viem (MIT licence), only the encoding helpers */', vendor, f'const VAULT = {dumps(vault)};', f'const TOKEN_VAULT = {dumps(token_vault)};',
+    '/* viem (MIT licence), only the encoding helpers */', vendor, f'const VAULT = {dumps(vault)};', f'const TOKEN_VAULT = {dumps(token_vault)};', f'const LEGACY_VAULTS = {dumps(legacy)};',
     read('content.common.js'), read('content.en.js'), read('content.pay.js'),
     f'const ARTICLES = {dumps(articles)};', f'const LEGAL = {dumps(legal)};',
     f'const BRAND_ICONS = {dumps({n: brand_icon(n) for n in ("x", "github")})};',

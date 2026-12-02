@@ -172,6 +172,8 @@ const VAULT_ERRORS = {
   ZeroAmount: 'Enter an amount above zero.',
   OverPaymentLimit: 'The amount is above this agent’s limit for a single payment.',
   OverDailyLimit: 'This would pass the agent’s limit for today.',
+  OverPayeeLimit: 'This would pass the daily limit set for this payee.',
+  NotApprover: 'Below the two-person threshold only the owner approves. Switch to the owner account.',
   InsufficientBalance: 'The vault does not hold enough for this payment.',
   NotPending: 'This request is no longer waiting.',
   TextTooLong: 'The name or note is too long.',
@@ -231,6 +233,7 @@ async function tokenHeld(token, holder) {
 }
 /* Which Loomgate vault is at this address: 'eth', 'usdg', 'loom', 'other' (a token vault for some other token) or null.
    The code must be exactly one of the two contracts; only the owner and the token may differ. */
+const KIND_VERSION = new Map();            // vault address → contract version, filled by vaultKind
 async function vaultKind(address) {
   const code = String(await ask('eth_getCode', [address, 'latest'])).toLowerCase();
   const is = art => {
@@ -239,8 +242,10 @@ async function vaultKind(address) {
     const mask = hex => { const a = hex.split(''); art.immutables.forEach(({ start, length }) => { for (let i = 2 + start * 2; i < 2 + (start + length) * 2; i++) a[i] = '0'; }); return a.join(''); };
     return mask(code) === mask(want);
   };
-  if (is(VAULT)) return 'eth';
-  if (!is(TOKEN_VAULT)) return null;
+  const old = LEGACY_VAULTS.find(is);
+  KIND_VERSION.set(address.toLowerCase(), old ? old.version : '0.5');
+  if (is(VAULT) || (old && old.kind === 'eth')) return 'eth';
+  if (!is(TOKEN_VAULT) && !(old && old.kind === 'token')) { KIND_VERSION.delete(address.toLowerCase()); return null; }
   const data = await ask('eth_call', [{ to: address, data: VIEM.encodeFunctionData({ abi: TOKEN_VAULT.abi, functionName: 'token' }) }, 'latest']);
   const token = VIEM.decodeFunctionResult({ abi: TOKEN_VAULT.abi, functionName: 'token', data });
   return Object.keys(TOKENS).find(k => TOKENS[k].address().toLowerCase() === token.toLowerCase()) || 'other';

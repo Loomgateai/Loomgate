@@ -5,11 +5,11 @@ import { fileURLToPath } from 'url';
 import { build } from 'esbuild';
 const root = fileURLToPath(new URL('..', import.meta.url)), agent = path.join(root, 'agent');
 const load = file => JSON.parse(fs.readFileSync(path.join(root, 'contracts', file)));
-const art = load('artifact.json'), token = load('artifact-token.json');
+const art = load('artifact.json'), token = load('artifact-token.json'), art04 = load('artifact-v0.4.json'), token04 = load('artifact-token-v0.4.json');
 const known = a => ({ abi: a.abi, deployedBytecode: a.deployedBytecode, immutables: a.immutables });
 /* ABI holds the calls both vaults share (test/token.mjs checks that they match) */
 fs.writeFileSync(path.join(agent, 'vault.generated.mjs'),
-  `// generated from LoomgateVault.sol and LoomgateTokenVault.sol (solc ${art.compiler})\nexport const ABI = ${JSON.stringify(art.abi)};\nexport const VAULTS = ${JSON.stringify({ ETH: known(art), USDG: known(token) })};\n`);
+  `// generated from LoomgateVault.sol and LoomgateTokenVault.sol (solc ${art.compiler})\nexport const ABI = ${JSON.stringify(art.abi)};\nexport const VAULTS = ${JSON.stringify({ ETH: known(art), USDG: known(token), ETH_V04: known(art04), USDG_V04: known(token04) })};\n`);
 const out = path.join(root, 'web', 'static', 'agent');
 fs.mkdirSync(path.join(out, 'source'), { recursive: true });
 for (const [entry, name] of [['server.mjs', 'loomgate-mcp.mjs'], ['keygen.mjs', 'keygen.mjs']]) {

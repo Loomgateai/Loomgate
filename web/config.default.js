@@ -66,5 +66,13 @@ window.SITE_CONFIG = {
   ],
 
   /* ---- Official logos of other brands (optional, see logos/README.txt) */
-  logos: []                  // ['mcp-client.png']
+  logos: [],                 // ['mcp-client.png']
+
+  /* ---- Verified payee directory (shown in the app's Payees tab) -------
+     Only list a provider after checking its address through a second
+     channel, such as its own website and a signed message. Leave it empty
+     until then. Example (remove the // to use it):
+     { name: 'Data API', category: 'Data', address: '0x…', url: 'https://…' } */
+  verifiedPayees: [
+  ]
 };

@@ -6,6 +6,7 @@ const files = [
   ['contract.mjs', 'vault rules'],
   ['hostile.mjs', 'hostile contracts and random actions'],
   ['token.mjs', 'token vault rules, awkward tokens and a match with the ETH vault'],
+  ['v05.mjs', 'per-payee caps and two-person approval'],
   ['simulator.mjs', 'website simulator matches the contract'],
   ['pages.mjs', 'examples on the category pages'],
   ['connector.mjs', 'MCP connector']

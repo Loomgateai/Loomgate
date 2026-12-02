@@ -34,6 +34,7 @@ const REASONS = {
   ZeroAmount: 'The amount must be above zero.',
   OverPaymentLimit: 'The amount is above the limit for a single payment.',
   OverDailyLimit: 'This would pass the limit for today.',
+  OverPayeeLimit: 'This would pass the daily limit the owner set for this payee.',
   InsufficientBalance: 'The vault does not hold enough for this payment.',
   TextTooLong: 'The note is too long (140 bytes at most).',
   TooManyWaiting: 'Ten requests from this agent are already waiting. The owner has to decide some first.',
@@ -74,7 +75,8 @@ async function connect() {
     const mask = hex => { const a = hex.toLowerCase().split(''); for (const { start, length } of immutables) for (let i = 2 + start * 2; i < 2 + (start + length) * 2; i++) a[i] = '0'; return a.join(''); };
     return mask(code) === mask(deployedBytecode);
   };
-  const found = ['ETH', 'USDG'].find(k => is(VAULTS[k]));          // VAULTS.USDG is the token vault contract, used for USDG and LOOM
+  /* VAULTS.USDG is the token vault contract, used for USDG and LOOM; the _V04 entries are the released v0.4 contracts */
+  const found = ['ETH', 'USDG', 'ETH_V04', 'USDG_V04'].find(k => is(VAULTS[k]))?.replace('_V04', '');
   if (!found) throw new Stop('LOOMGATE_VAULT does not point to a Loomgate vault on this network.');
   let kind = 'ETH';
   const read = (functionName, args = []) => client.readContract({ address: vault, abi: ABI, functionName, args });

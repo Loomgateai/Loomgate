@@ -10,6 +10,16 @@ const TOKENS = {
     refused: 'The LOOM token refused this transfer.' }
 };
 const isToken = key => Object.prototype.hasOwnProperty.call(TOKENS, key);
+/* starting points for a new agent, per vault currency: [per payment, per day, ask me above, days until the key expires]. Example figures, not advice. */
+const TEMPLATES = [
+  ['research', 'Research: small, frequent purchases', { eth: ['0.005', '0.02', '0.004', '30'], usdg: ['5', '20', '4', '30'], loom: ['500', '2000', '400', '30'] }],
+  ['compute', 'Compute: larger, fewer purchases', { eth: ['0.05', '0.1', '0.02', '30'], usdg: ['50', '100', '20', '30'], loom: ['5000', '10000', '2000', '30'] }],
+  ['strict', 'Strict: every payment waits for me', { eth: ['0.01', '0.05', '0', '14'], usdg: ['10', '50', '0', '14'], loom: ['1000', '5000', '0', '14'] }]
+];
+/* the verified payee directory lives in config.js (verifiedPayees). Entries with a malformed address are left out. */
+const directory = () => (Array.isArray(CONFIG.verifiedPayees) ? CONFIG.verifiedPayees : [])
+  .filter(p => p && typeof p.name === 'string' && VIEM.isAddress(String(p.address || '')))
+  .map(p => ({ name: clean(p.name).trim().slice(0, 40), address: VIEM.getAddress(p.address), category: clean(p.category || '').trim(), url: /^https:\/\//.test(p.url || '') ? p.url : '' }));
 /* names and notes come from the chain and may be hostile: strip invisible and direction-changing characters, then escape */
 const clean = s => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '');
 const safe = s => esc(clean(s));
@@ -126,7 +136,7 @@ const ackBox = () => needsAck() ? '<label class="tick ack"><input type="checkbox
 const checkAck = v => { if (needsAck() && !v.ack) throw plainError('Tick the box to confirm that you understand the risk.'); };
 const keepAck = v => { if (v.ack) store.set(ACK_KEY, 'yes'); };
 const D = { account: null, chain: null, gas: 0n, vault: null, data: null, currency: 'eth', tab: 'overview', note: null, busy: null, edit: null, armed: null, stuck: false, sig: '', seq: 0, loadError: '' };
-const role = () => !D.data || !D.account ? 'viewer' : same(D.account, D.data.owner) ? 'owner' : D.data.agents.some(a => same(a.address, D.account) && a.active) ? 'agent' : 'viewer';
+const role = () => !D.data || !D.account ? 'viewer' : same(D.account, D.data.owner) ? 'owner' : D.data.co && same(D.account, D.data.co.address) ? 'co' : D.data.agents.some(a => same(a.address, D.account) && a.active) ? 'agent' : 'viewer';
 const onRightChain = () => D.chain === APP_NET.id;
 
 function appPage() {
@@ -225,6 +235,9 @@ const agentName = a => { const x = D.data.agents.find(g => same(g.address, a)); 
 const payeeName = a => { const x = D.data.payees.find(g => same(g.address, a)); return x && clean(x.name) ? safe(x.name) : shortAddr(a); };
 const agentState = a => !a.active ? ['Revoked', 'rejected'] : a.expiresAt && Number(a.expiresAt) <= D.data.time ? ['Expired', 'rejected'] : ['Active', 'paid'];
 
+const signedByMe = r => { const s = D.data.approvals[r.id]; return !!(s && s.needsTwo && (role() === 'co' ? s.byCo : s.byOwner)); };
+const signLabel = r => { const s = D.data.approvals[r.id]; if (!s || !s.needsTwo) return 'Approve and pay'; const mine = role() === 'co' ? s.byCo : s.byOwner, other = role() === 'co' ? s.byOwner : s.byCo;
+  return mine ? 'Signed: waiting for the other' : other ? 'Sign and pay' : 'Sign (1 of 2)'; };
 function requestRow(r, actions) {
   const a = D.data.agents.find(g => same(g.address, r.agent));
   const dead = r.status === 0 && (!a || !a.active || a.epoch !== r.agentEpoch);
@@ -233,8 +246,9 @@ function requestRow(r, actions) {
     <p><span>${agentName(r.agent)}</span> → <span>${payeeName(r.payee)}</span> ${addrLink(r.payee)}</p>
     ${clean(r.memo) ? `<p class="memo">“${safe(r.memo)}”<small>Note written by the agent</small></p>` : ''}
     <p class="muted">#${r.id} · ${when(r.createdAt)}</p>
+    ${r.status === 0 && D.data.approvals[r.id] && D.data.approvals[r.id].needsTwo ? `<p class="kv"><span>Two signatures</span> Owner ${D.data.approvals[r.id].byOwner ? '✓ signed' : '· waiting'} &nbsp; Co-approver ${D.data.approvals[r.id].byCo ? '✓ signed' : '· waiting'}</p>` : ''}
     ${actions ? `${dead ? '<p class="warn">The agent key was revoked after this request. It can only be rejected.</p>' : ''}
-      <div class="row">${dead ? '' : actBtn('approve', 'Approve and pay', 'small', `data-id="${r.id}"`)}${actBtn('reject', 'Reject', 'ghost small', `data-id="${r.id}"`)}</div>` : ''}
+      <div class="row">${dead || (role() === 'co' && !(D.data.approvals[r.id] && D.data.approvals[r.id].needsTwo)) ? '' : actBtn('approve', signLabel(r), 'small', `data-id="${r.id}"${signedByMe(r) ? ' disabled' : ''}`)}${actBtn('reject', 'Reject', 'ghost small', `data-id="${r.id}"`)}</div>` : ''}
   </li>`;
 }
 
@@ -255,6 +269,9 @@ function tabOverview(own) {
     </div>
     <div class="box"><h4>Emergency stop</h4><p>${d.paused ? 'The vault is paused. Agents cannot pay and nothing can be approved.' : 'Pausing stops every new payment at once, including approvals. You can still withdraw.'}</p>
       <div class="row">${actBtn('pause', d.paused ? 'Resume payments' : 'Pause all payments', d.paused ? '' : 'danger', `data-value="${d.paused ? 0 : 1}"`)}</div></div>` : ''}
+    ${d.v05 ? `<div class="box"><h4>Two-person approval</h4><p>${d.co && d.co.address ? `On. Payments above <b>${amt(d.co.above)} ${u.symbol}</b> wait for you and the co-approver ${addrLink(d.co.address)}. Both must sign before anything is paid.` : 'Off. Name a second person, for example whoever handles finance, and payments above an amount you choose will need both of you to sign.'}</p>
+      ${own ? `<form data-form="co" class="inline">${field('address', 'Co-approver address', 'placeholder="0x… (leave empty to turn off)"', 'A separate wallet held by another person. Never an agent key, never yours.')}${amountField('above', 'Needs two signatures above', 'Changing either value voids signatures already given.')}${submitBtn(d.co && d.co.address ? 'Save' : 'Turn on', 'ghost')}</form>` : ''}</div>`
+      : own ? '<div class="box"><h4>Newer features</h4><p class="muted">This vault uses contract v0.4. Per-payee caps and two-person approval need a vault made with the current contract.</p></div>' : ''}
     <div class="box"><h4>Connect an agent</h4><p>The agent connector needs the network and this vault address.</p>${codeBlock(`LOOMGATE_NETWORK=${APP_NET.key}\nLOOMGATE_VAULT=${D.vault}`).replace(' rv', '')}<a class="more" href="#/agents">Setup steps <b>+</b></a></div>
     ${own ? `<form data-form="rescue" class="box"><h4>Return tokens sent by mistake</h4><p>The vault pays in ${u.symbol} only. If ${usd ? 'a different' : 'a'} token was sent to it, paste the token’s contract address to move the vault’s whole balance of it to your wallet.</p>${field('token', 'Token contract address', 'placeholder="0x…"')}<div class="row">${submitBtn('Return tokens', 'ghost')}</div></form>` : ''}`;
 }
@@ -269,6 +286,7 @@ function tabAgents(own) {
       ${own ? `<div class="row">${actBtn('edit-agent', a.active ? 'Edit rules' : 'Activate again', 'ghost small', `data-address="${a.address}"`)}${a.active ? actBtn('revoke', D.armed === a.address ? 'Tap again to revoke' : 'Revoke', 'small danger', `data-address="${a.address}"`) : ''}</div>` : ''}</li>`; }).join('')}</ul>`
       : '<p class="empty-s">No agent yet.</p>'}
     ${own ? `<form data-form="agent" class="box" id="agentForm"><h4>${e ? 'Edit agent' : 'Add an agent'}</h4>
+      <label class="f"><span>Start from a template</span><select name="template"><option value="">Choose a template (optional)</option>${TEMPLATES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><small>Fills in the limits below. Example figures, not advice: change any of them before saving.</small></label>
       ${field('address', 'Agent address', `placeholder="0x…"${e ? ` value="${e.address}" readonly` : ''}`, 'A separate account that only the agent uses. Never your own.')}
       ${field('name', 'Name', `maxlength="40" placeholder="Research agent"${e ? ` value="${safe(e.name)}"` : ''}`)}
       <div class="grid2">${amountField('per', 'Largest single payment', '', val(e && e.perPayment))}${amountField('daily', 'Largest total per day', 'Days change at 00:00 UTC.', val(e && e.dailyLimit))}</div>
@@ -279,19 +297,61 @@ function tabPayees(own) {
   const d = D.data;
   return `
     ${d.payees.length ? `<ul class="cardsl">${d.payees.map(p => `<li class="req"><div class="req-h"><b>${clean(p.name) ? safe(p.name) : 'Unnamed payee'}</b>${badge(p.allowed ? 'Approved' : 'Blocked', p.allowed ? 'paid' : 'rejected')}</div>
-      <p>${addrLink(p.address)} ${copyBtn(p.address)}</p>${own ? `<div class="row">${actBtn('payee-toggle', p.allowed ? 'Block' : 'Approve', 'ghost small', `data-address="${p.address}"`)}</div>` : ''}</li>`).join('')}</ul>`
+      <p>${addrLink(p.address)} ${copyBtn(p.address)}</p>${d.v05 ? `<p class="kv"><span>Daily cap</span> ${p.cap ? `<b>${amt(p.cap)} ${unit().symbol}</b> · ${amt(p.left)} left today` : 'None of its own'}</p>` : ''}${own ? `<div class="row">${actBtn('payee-toggle', p.allowed ? 'Block' : 'Approve', 'ghost small', `data-address="${p.address}"`)}</div>` : ''}</li>`).join('')}</ul>`
       : '<p class="empty-s">No payee yet. Agents can only pay addresses listed here.</p>'}
-    ${own ? `<form data-form="payee" class="box"><h4>Approve a payee</h4>${field('address', 'Payee address', 'placeholder="0x…"', 'Check it carefully: payments cannot be reversed.')}${field('name', 'Name', 'maxlength="40" placeholder="Data API"')}<div class="row">${submitBtn('Approve payee')}</div></form>` : ''}`;
+    ${own ? `<form data-form="payee" class="box"><h4>Approve a payee</h4>${directory().length ? `<label class="f"><span>Pick from the verified directory</span><select name="verified"><option value="">Choose a provider (optional)</option>${directory().map((p, i) => `<option value="${i}">${safe(p.name)}${p.category ? ` · ${safe(p.category)}` : ''} · ${shortAddr(p.address)}</option>`).join('')}</select><small>Addresses checked by ${esc(CONFIG.brand)}. Still compare the address with the provider’s own site before approving.</small></label>` : ''}${field('address', 'Payee address', 'placeholder="0x…"', 'Check it carefully: payments cannot be reversed.')}${field('name', 'Name', 'maxlength="40" placeholder="Data API"')}<div class="row">${submitBtn('Approve payee')}</div></form>` : ''}
+    ${own && d.v05 && d.payees.length ? `<form data-form="payee-cap" class="box"><h4>Daily cap for one payee</h4><p>The most this payee can receive per UTC day, whichever agent pays. 0 removes the cap.</p><label class="f"><span>Payee</span><select name="payee">${d.payees.map(p => `<option value="${p.address}">${safe(p.name) || shortAddr(p.address)} · ${shortAddr(p.address)}</option>`).join('')}</select></label>${amountField('cap', 'Daily cap')}<div class="row">${submitBtn('Save cap', 'ghost')}</div></form>` : ''}`;
 }
 function tabApprovals(own) {
   const d = D.data;
-  return d.pending.length ? `<ul class="cardsl">${d.pending.map(r => requestRow(r, own)).join('')}</ul>${own ? '<p class="muted">Read the payee and amount before approving. The agent writes the note, so treat it as a claim.</p>' : ''}`
+  const can = own || role() === 'co';
+  return d.pending.length ? `<ul class="cardsl">${d.pending.map(r => requestRow(r, can)).join('')}</ul>${own ? '<p class="muted">Read the payee and amount before approving. The agent writes the note, so treat it as a claim.</p>' : ''}`
     : '<p class="empty-s">Nothing is waiting.</p>';
 }
 function tabActivity() {
   const d = D.data;
   return d.activity.length ? `<ul class="cardsl">${d.activity.map(r => requestRow(r, false)).join('')}</ul>${d.count > BigInt(d.activity.length) ? `<p class="muted">Latest ${d.activity.length} of ${d.count} requests. The explorer holds the full history.</p>` : ''}`
     : '<p class="empty-s">No requests yet.</p>';
+}
+/* ---- spending reports: the whole request history, read from the chain when asked for */
+const REPORT_MAX = 5000;
+const monthKey = secs => new Date(Number(secs) * 1000).toISOString().slice(0, 7);
+const monthName = key => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(key + '-01T00:00:00Z'));
+async function loadHistory() {
+  const count = D.data.count, start = count > BigInt(REPORT_MAX) ? count - BigInt(REPORT_MAX) : 0n, rows = [];
+  for (let from = start; from < count; from += 100n) {
+    const n = count - from < 100n ? count - from : 100n;
+    const page = await vaultRead(D.vault, 'getRequests', [from, n]);
+    page.forEach((r, i) => rows.push(Object.assign({}, r, { id: Number(from) + i })));
+  }
+  return { vault: D.vault, rows, partial: start > 0n, at: Date.now() };
+}
+function sumBy(rows, key) {
+  const m = new Map();
+  rows.forEach(r => { const k = key(r), e = m.get(k) || { paid: 0n, n: 0, rejected: 0 }; if (r.status === 1) { e.paid += r.amount; e.n++; } if (r.status === 2) e.rejected++; m.set(k, e); });
+  return [...m.entries()].sort((a, b) => (b[1].paid > a[1].paid ? 1 : b[1].paid < a[1].paid ? -1 : 0));
+}
+function tabReports() {
+  const rep = D.report && same(D.report.vault, D.vault) ? D.report : null, sym = unit().symbol;
+  if (!rep) return `<div class="box"><h4>Spending reports</h4><p>Reads every payment request in this vault from the chain, then totals them by agent, by payee and by month. Nothing is sent anywhere: the report is made in your browser.</p><div class="row">${actBtn('load-report', D.data.count ? 'Build the report' : 'No requests yet', '', D.data.count ? '' : 'disabled')}</div></div>`;
+  const rows = rep.rows, paid = rows.filter(r => r.status === 1);
+  const total = paid.reduce((s, r) => s + r.amount, 0n), thisMonth = monthKey(Date.now() / 1000);
+  const monthTotal = paid.filter(r => monthKey(r.createdAt) === thisMonth).reduce((s, r) => s + r.amount, 0n);
+  const table = (title, list, label) => `<div class="box"><h4>${title}</h4>${list.length ? `<div class="rtable">${list.map(([k, e]) => `<div><span>${label(k)}</span><b>${amt(e.paid)} ${sym}</b><em>${e.n} paid${e.rejected ? ` · ${e.rejected} rejected` : ''}</em></div>`).join('')}</div>` : '<p class="muted">Nothing paid yet.</p>'}</div>`;
+  return `<div class="stats"><div><span>Paid in total</span><b>${amt(total)}</b><em>${sym}</em></div><div><span>Paid this month</span><b>${amt(monthTotal)}</b><em>${sym} · ${monthName(thisMonth)}</em></div><div><span>Requests</span><b>${rows.length}</b><em>${paid.length} paid · ${rows.filter(r => r.status === 2).length} rejected · ${rows.filter(r => r.status === 0).length} waiting</em></div></div>
+    <div class="row" style="margin-top:16px">${actBtn('csv', 'Download CSV')}${actBtn('load-report', 'Read again', 'ghost small')}</div>
+    ${table('By agent', sumBy(rows, r => r.agent.toLowerCase()), a => agentName(a))}
+    ${table('By payee', sumBy(rows, r => r.payee.toLowerCase()), a => payeeName(a))}
+    ${table('By month', sumBy(rows, r => monthKey(r.createdAt)).sort((a, b) => (a[0] < b[0] ? 1 : -1)), k => monthName(k))}
+    <p class="muted">Read from the chain at ${new Date(rep.at).toLocaleTimeString('en-GB')}. Totals count paid requests only, dated when the request was made.${rep.partial ? ` Only the latest ${REPORT_MAX} requests are included.` : ''}</p>`;
+}
+/* spreadsheet apps run cells that start with = + - @ as formulas: those get a leading apostrophe */
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+function reportCsv() {
+  const rep = D.report, sym = unit().symbol, nameOf = (list, a) => { const x = list.find(g => same(g.address, a)); return x ? clean(x.name) : ''; };
+  const head = ['request_id', 'requested_utc', 'agent_name', 'agent_address', 'payee_name', 'payee_address', 'amount', 'currency', 'status', 'note'];
+  const lines = rep.rows.map(r => [r.id, new Date(Number(r.createdAt) * 1000).toISOString().replace('.000Z', 'Z'), nameOf(D.data.agents, r.agent), r.agent, nameOf(D.data.payees, r.payee), r.payee, amt(r.amount), sym, ['waiting', 'paid', 'rejected'][r.status] || '', clean(r.memo)].map(csvCell).join(','));
+  return [head.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n';
 }
 function tabRequest() {
   const d = D.data, a = d.agents.find(x => same(x.address, D.account));
@@ -305,12 +365,12 @@ function tabRequest() {
 function dashboardHtml() {
   if (!D.data || !onRightChain() || !D.account) return '';
   const r = role(), own = r === 'owner';
-  const tabs = [['overview', 'Overview'], ['agents', 'Agents'], ['payees', 'Payees'], ['approvals', `Approvals${D.data.pending.length ? ` (${D.data.pending.length})` : ''}`], ['activity', 'Activity']];
+  const tabs = [['overview', 'Overview'], ['agents', 'Agents'], ['payees', 'Payees'], ['approvals', `Approvals${D.data.pending.length ? ` (${D.data.pending.length})` : ''}`], ['activity', 'Activity'], ['reports', 'Reports']];
   if (r === 'agent') tabs.push(['request', 'Request']);
   if (!tabs.some(t => t[0] === D.tab)) D.tab = 'overview';
-  const body = { overview: () => tabOverview(own), agents: () => tabAgents(own), payees: () => tabPayees(own), approvals: () => tabApprovals(own), activity: tabActivity, request: tabRequest }[D.tab]();
+  const body = { overview: () => tabOverview(own), agents: () => tabAgents(own), payees: () => tabPayees(own), approvals: () => tabApprovals(own), activity: tabActivity, reports: tabReports, request: tabRequest }[D.tab]();
   return `<div class="vault">
-    <div class="role">${own ? 'You own this vault.' : r === 'agent' ? 'You are connected as an agent. You can request payments within your rules.' : 'View only. Switch to the owner account to make changes.'} ${actBtn('refresh', 'Refresh', 'ghost small')}</div>
+    <div class="role">${own ? 'You own this vault.' : r === 'co' ? 'You are the co-approver. Payments above the two-person threshold need your signature as well as the owner’s.' : r === 'agent' ? 'You are connected as an agent. You can request payments within your rules.' : 'View only. Switch to the owner account to make changes.'} ${actBtn('refresh', 'Refresh', 'ghost small')}</div>
     <div class="tabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${D.tab === k}" class="${D.tab === k ? 'on' : ''}" data-act="tab" data-tab-key="${k}">${n}</button>`).join('')}</div>
     <div class="tabbody">${body}</div></div>`;
 }
@@ -352,9 +412,18 @@ async function loadVault(address, kind, account) {
   const from = count > 25n ? count - 25n : 0n;
   const page = count ? await vaultRead(address, 'getRequests', [from, 25n]) : [];
   const block = await ask('eth_getBlockByNumber', ['latest', false]).catch(() => null);
-  return { unit: money, mine, owner, paused, balance, count, time: block ? Number(block.timestamp) : Math.floor(Date.now() / 1000),
+  const v05 = KIND_VERSION.get(address.toLowerCase()) === '0.5';
+  let co = null, limits = null, approvals = {};
+  if (v05) {
+    const who = await vaultRead(address, 'coApprover'), above = await vaultRead(address, 'coApproveAbove');
+    co = { address: who === '0x0000000000000000000000000000000000000000' ? null : who, above };
+    const [, caps, left] = await vaultRead(address, 'getPayeeLimits');
+    limits = payeeList.map((a, i) => ({ cap: caps[i], left: left[i] }));
+    for (const id of ids) { const [needsTwo, byOwner, byCo] = await vaultRead(address, 'getApproval', [id]); approvals[Number(id)] = { needsTwo, byOwner, byCo }; }
+  }
+  return { v05, co, approvals, unit: money, mine, owner, paused, balance, count, time: block ? Number(block.timestamp) : Math.floor(Date.now() / 1000),
     agents: agentList.map((a, i) => Object.assign({}, agents[i], { address: a, remaining: remaining[i] })),
-    payees: payeeList.map((a, i) => Object.assign({}, payees[i], { address: a })),
+    payees: payeeList.map((a, i) => Object.assign({}, payees[i], { address: a }, limits ? limits[i] : { cap: 0n, left: 0n })),
     pending: pending.map((r, i) => Object.assign({}, r, { id: Number(ids[i]) })).sort((a, b) => a.id - b.id),
     activity: page.map((r, i) => Object.assign({}, r, { id: Number(from) + i })).reverse() };
 }
@@ -406,6 +475,8 @@ function appAction(btn) {
   if (act !== 'revoke') D.armed = null;
   if (act === 'tab') { D.tab = btn.dataset.tabKey; D.edit = null; D.sig = ''; paintApp(); return; }
   if (act === 'close-note') { D.note = null; paintApp(); return; }
+  if (act === 'load-report') return run('Reading the request history from the chain…', async () => { D.report = await loadHistory(); }, 'Report ready.');
+  if (act === 'csv') { if (!D.report) return; saveFile(`loomgate-${shortAddr(D.vault).replace('…', '-')}-${new Date().toISOString().slice(0, 10)}.csv`, new Blob([reportCsv()], { type: 'text/csv' })); return; }
   if (act === 'connect') return run('Check your wallet to connect…', async () => { await unlinkWallet(); await ask('eth_requestAccounts'); }, 'Wallet connected.');
   if (act === 'link') return run('Choose your wallet in the window, then approve the connection…', async () => { await linkWallet(); }, 'Wallet connected.');
   if (act === 'unlink') return run('Disconnecting…', async () => { await unlinkWallet(); }, 'Wallet disconnected.');
@@ -425,7 +496,10 @@ function appAction(btn) {
     D.armed = null; return run('Confirm in your wallet…', sent => write('revokeAgent', [address], sent), 'Agent revoked. Its key can no longer pay.');
   }
   if (act === 'payee-toggle') { const p = D.data.payees.find(x => same(x.address, address)); if (!p) return; return run('Confirm in your wallet…', sent => write('setPayee', [p.address, p.name, !p.allowed], sent), p.allowed ? 'Payee blocked.' : 'Payee approved.'); }
-  if (act === 'approve') return run('Confirm the payment in your wallet…', sent => write('approve', [BigInt(id)], sent), 'Approved and paid.');
+  if (act === 'approve') {
+    const s = D.data.approvals[Number(id)], last = !s || !s.needsTwo || (role() === 'co' ? s.byOwner : s.byCo);
+    return run('Confirm in your wallet…', sent => write('approve', [BigInt(id)], sent), last ? 'Approved and paid.' : 'Your signature is recorded. It pays once the other person signs.');
+  }
   if (act === 'reject') return run('Confirm in your wallet…', sent => write('reject', [BigInt(id)], sent), 'Request rejected.');
 }
 
@@ -484,6 +558,15 @@ function appSubmit(form) {
         await write('rescueToken', [token, held], sent);
       };
       done = 'The vault sent its balance of that token to your wallet.';
+    } else if (kind === 'co') {
+      const raw = String(v.address || '').trim(), who = raw ? parseAddress(raw, 'Co-approver') : '0x0000000000000000000000000000000000000000';
+      if (raw && same(who, D.data.owner)) throw plainError('The co-approver must be a different person, with a different wallet.');
+      if (raw && D.data.agents.some(a => same(a.address, who))) throw plainError('An agent key can never be the co-approver.');
+      const above = raw ? parseAmount(v.above, 'Needs two signatures above', true) : 0n;
+      job = sent => write('setCoApprover', [who, above], sent); done = raw ? 'Two-person approval is on.' : 'Two-person approval is off.';
+    } else if (kind === 'payee-cap') {
+      const payee = parseAddress(v.payee, 'Payee'), cap = parseAmount(v.cap, 'Daily cap', true);
+      job = sent => write('setPayeeLimit', [payee, cap], sent); done = cap ? 'Daily cap saved for this payee.' : 'Cap removed for this payee.';
     } else if (kind === 'payee') {
       const address = parseAddress(v.address, 'Payee'), name = clean(v.name || '').trim();
       if (textBytes(name) > 40) throw plainError('The name is too long.');
@@ -713,7 +796,7 @@ function contractPage() {
     ['One vault per owner and currency, in ETH, USDG or LOOM. No administrator, no upgrade switch, no fee. Read it before you use it.'], `<div class="enter" style="--d:300ms">${riskNote()}</div>`)}
   <section class="sec wrap">${label('What the code enforces')}${plist([['Only the owner changes rules.', 'Agents cannot raise limits, approve payees or approve their own requests.'], ['Approved payees only.', 'Any other address is refused.'], ['Two spending caps.', 'Per single payment and per UTC day.'], ['A person for larger amounts.', 'Above the threshold nothing moves until the owner approves, and the current rules are checked again.'], ['Revoke and pause.', 'Revoking an agent also kills its waiting requests. Pausing stops all payments; the owner can still withdraw.'], ['A short queue.', 'An agent can have at most 10 requests waiting.']])}</section>
   <section class="sec wrap">${label('What it does not do')}${plist([['No audit yet.', 'It may contain faults that tests did not find.'], ['No delivery or price check.', 'It cannot know whether you got what you paid for.'], ['One currency per vault.', 'An ETH vault pays ETH and a USDG vault pays USDG. The owner can return a standard token sent by mistake. NFTs and unusual tokens may stay stuck.'], ['No control over USDG.', 'Its issuer, Paxos, can pause transfers, freeze addresses and update the token. A vault cannot overrule that.'], ['No owner recovery.', 'If the owner key is lost, the funds stay locked.'], ['Daily limits reset at 00:00 UTC.', 'Around that moment an agent can use two days of limit within minutes.'], ['No privacy.', 'Amounts, addresses and notes are public on the chain.']])}</section>
-  <section class="sec wrap">${label('Functions')}<div class="narrow wide-narrow stacked">${tableHtml([['Function', 'Who', 'Purpose'], ['<code>setPayee</code>', 'Owner', 'Approve or block an address'], ['<code>setAgent</code> · <code>revokeAgent</code>', 'Owner', 'Give an agent limits, or take them away'], ['<code>requestPayment</code>', 'Agent', 'Pay now, or queue for approval'], ['<code>approve</code> · <code>reject</code>', 'Owner', 'Decide a waiting request'], ['<code>setPaused</code> · <code>withdraw</code>', 'Owner', 'Emergency stop and take funds out'], ['<code>rescueToken</code>', 'Owner', 'Return a token sent by mistake'], ['<code>overview</code> · <code>getAgents</code> · <code>getPayees</code> · <code>getPending</code> · <code>getRequests</code>', 'Anyone', 'Read the vault']])}</div></section>
+  <section class="sec wrap">${label('Functions')}<div class="narrow wide-narrow stacked">${tableHtml([['Function', 'Who', 'Purpose'], ['<code>setPayee</code>', 'Owner', 'Approve or block an address'], ['<code>setPayeeLimit</code>', 'Owner', 'Cap what one payee can receive per day'], ['<code>setCoApprover</code>', 'Owner', 'Turn two-person approval on or off'], ['<code>setAgent</code> · <code>revokeAgent</code>', 'Owner', 'Give an agent limits, or take them away'], ['<code>requestPayment</code>', 'Agent', 'Pay now, or queue for approval'], ['<code>approve</code> · <code>reject</code>', 'Owner', 'Decide a waiting request'], ['<code>setPaused</code> · <code>withdraw</code>', 'Owner', 'Emergency stop and take funds out'], ['<code>rescueToken</code>', 'Owner', 'Return a token sent by mistake'], ['<code>overview</code> · <code>getAgents</code> · <code>getPayees</code> · <code>getPending</code> · <code>getRequests</code>', 'Anyone', 'Read the vault']])}</div></section>
   <section class="sec wrap" id="source">${label('Source code')}
     <p class="copy rv" style="margin-top:20px">Compiler ${esc(VAULT.compiler.split('+')[0])} · optimiser on, 200 runs · EVM version paris. Use these settings to verify a deployed vault on the explorer. A USDG vault takes one constructor argument, the token address.</p>
     ${sourceBlock('eth', 'LoomgateVault.sol', 'The ETH vault', VAULT)}${sourceBlock('usdg', 'LoomgateTokenVault.sol', 'The token vault (USDG and LOOM)', TOKEN_VAULT)}</section>
@@ -747,5 +830,17 @@ document.addEventListener('click', e => {
   if (c) copyText(c.dataset.copytext).then(() => flash(c, 'Copied')).catch(() => flash(c, 'Select and copy'));
 });
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#sim input[type="range"]')) simRule(e.target); });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.matches) return;
+  if (t.matches('#dapp select[name="template"]')) {
+    const row = TEMPLATES.find(x => x[0] === t.value), f = t.form; if (!row || !f) return;
+    const v = row[2][unit().key] || row[2].eth;
+    ['per', 'daily', 'approval', 'days'].forEach((n, i) => { const el = f.elements.namedItem(n); if (el && !el.readOnly) el.value = v[i]; });
+  }
+  if (t.matches('#dapp select[name="verified"]')) {
+    const p = directory()[Number(t.value)], f = t.form; if (!p || !f) return;
+    f.elements.namedItem('address').value = p.address; f.elements.namedItem('name').value = p.name;
+  }
+});
 document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#dapp select[name="currency"]')) { D.currency = e.target.value; paintApp(); } });
 document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#sim input')) { if (e.target.dataset.payee) simRule(e.target); else paintSim(); } });

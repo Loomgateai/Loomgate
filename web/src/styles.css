@@ -638,6 +638,10 @@ form.inline .f{width:100%;margin-top:4px}
 .grid2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
 .box{background:var(--paper);border:1px solid var(--line);padding:20px 18px;min-width:0}
 .box h4{font-size:15px;font-weight:600;margin-bottom:4px}
+.rtable{margin-top:10px;display:grid}
+.rtable div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.rtable span{font-size:14px;overflow-wrap:anywhere}.rtable b{font-size:14px;font-weight:600;text-align:right}
+.rtable em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}
 .box p{font-size:13.5px;color:var(--ink-2)}
 .box > .f:first-child{margin-top:0}
 .box .grid2{gap:0 14px}
