@@ -59,7 +59,9 @@ async function sb(path, { method = 'GET', body, prefer, raw, headers = {} } = {}
 }
 const rest = (q, opts) => sb('/rest/v1/' + q, opts);
 const rpcCall = (fn, args = {}) => sb('/rest/v1/rpc/' + fn, { method: 'POST', body: args });
-const serverFn = body => sb('/functions/v1/community', { method: 'POST', body });
+/* the server function's name in Supabase (config.js supabaseFunction), 'community' unless set */
+const fnName = () => /^[a-z0-9_-]{1,63}$/.test(String(CONFIG.supabaseFunction || '')) ? CONFIG.supabaseFunction : 'community';
+const serverFn = body => sb('/functions/v1/' + fnName(), { method: 'POST', body });
 const fileUrl = (bucket, path) => UID_PATH.test(String(path || '')) && /^(images|videos)$/.test(bucket) ? `${SB_URL()}/storage/v1/object/public/${bucket}/${path}` : '';
 const inList = ids => `(${ids.map(x => encodeURIComponent(x)).join(',')})`;
 

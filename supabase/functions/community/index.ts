@@ -11,6 +11,7 @@
 //
 // Deploy: Supabase dashboard → Edge Functions → Deploy a new function → "Via editor", name it
 // "community", paste this whole file, Deploy. Or with the CLI: supabase functions deploy community
+// Then, in the function's Settings, switch "Verify JWT with legacy secret" off: this file checks the sign-in itself.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0';
 import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256 } from 'npm:viem@2.38.0';

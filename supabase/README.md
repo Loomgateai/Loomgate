@@ -34,8 +34,12 @@ and public key, the Community page only shows "Coming soon", so this branch is s
 ## 4. Deploy the server function
 
 1. **Edge Functions → Deploy a new function → Via editor**.
-2. Name it exactly `community`, replace the sample code with the whole of `functions/community/index.ts`, press **Deploy**.
-3. Keep **Verify JWT** on (the default).
+2. Name it `community`, replace the sample code with the whole of `functions/community/index.ts`, press **Deploy**.
+   If it was deployed under another name (the editor suggests one, such as `quick-service`), set
+   `supabaseFunction` in `docs/config.js` to that name instead.
+3. Under the function's **Settings**, switch **Verify JWT with legacy secret** off and save. The function
+   checks the sign-in itself (it asks Supabase who the token belongs to and answers 401 otherwise), and the
+   legacy check can refuse the tokens that newer projects issue.
 4. Optional, under **Edge Functions → Secrets**:
    - `LOOMGATE_SITE` = `https://loomgate.run` so only your site can call it from a browser
    - `LOOMGATE_RPC` = your own Robinhood Chain endpoint, if you have one
