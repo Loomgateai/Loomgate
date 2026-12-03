@@ -4246,8 +4246,10 @@ async function sb(path, { method = 'GET', body, prefer, raw, headers = {} } = {}
   finally { clearTimeout(timer); }
   const text = await res.text();
   let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
-  if (res.status === 401 && session) { saveSession(null); CX.me = null; }
-  if (!res.ok) throw plainError((data && (data.message || data.error || data.msg)) || `The server answered ${res.status}.`);
+  const said = (data && (data.message || data.error || data.msg)) || '';
+  /* a 401 also means "not allowed" (code 42501); only an expired or refused token ends the session */
+  if (res.status === 401 && session && (/^PGRST30/.test(data && data.code) || /jwt|token|sign in first/i.test(said))) { saveSession(null); CX.me = null; }
+  if (!res.ok) throw plainError(said || `The server answered ${res.status}.`);
   return data;
 }
 const rest = (q, opts) => sb('/rest/v1/' + q, opts);

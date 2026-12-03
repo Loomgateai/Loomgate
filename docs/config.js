@@ -53,9 +53,9 @@ window.SITE_CONFIG = {
                        secret key here.
      While either is empty, the Community page shows "Coming soon".
      Setup steps: supabase/README.md in the repository. */
-  supabaseUrl: '',
-  supabaseAnonKey: '',
-  supabaseFunction: 'community',   // the name of the server function you deployed (Edge Functions page)
+  supabaseUrl: 'https://huydqsrfyqwholgvrdyw.supabase.co',
+  supabaseAnonKey: 'sb_publishable_Mt_V-4R9zps2KEhQxx-mgg_V6GiMIRP',
+  supabaseFunction: 'quick-service',   // the name of the server function you deployed (Edge Functions page)
 
   /* ---- Operator details (shown on the legal pages) ---------------------
      Legal pages are marked "Draft" while companyName is empty, or while
