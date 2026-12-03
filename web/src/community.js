@@ -290,7 +290,7 @@ function signInHtml() {
 function asideHtml() {
   const me = CX.me;
   const mine = me ? `<div class="cx-card cx-me"><a href="#/community/${me.wallet}" class="cx-me-h">${cxAvatar(me)}<span>${cxName(me)}${cxBadges(me)}</span></a>
-    ${me.vault_verified_at ? '' : `<p>${CX.settings && CX.settings.post_policy === 'vault_owners' ? 'Posting is open to verified vault owners.' : 'Verify your vault to get the Vault owner badge.'} <a class="u" href="#/community/${me.wallet}">Verify your vault</a></p>`}
+    ${me.vault_verified_at || me.is_team ? '' : `<p>${CX.settings && CX.settings.post_policy === 'vault_owners' ? 'Posting is open to verified vault owners.' : 'Verify your vault to get the Vault owner badge.'} <a class="u" href="#/community/${me.wallet}">Verify your vault</a></p>`}
     <div class="row"><button type="button" class="btn ghost small" data-cx="signout">Sign out</button></div></div>` : signInHtml();
   return `<aside class="cx-aside">${mine}
     <div class="cx-card cx-safe"><h3>Stay safe</h3><ul><li>${CONFIG.brand} will <b>never</b> message you first or ask for your seed phrase.</li><li>Official accounts carry the <span class="badge cx-team">Team</span> badge.</li><li>Signing in never asks you to send a transaction.</li><li>Report anything that looks like a scam.</li></ul></div></aside>`;
