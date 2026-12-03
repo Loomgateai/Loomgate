@@ -1,5 +1,5 @@
 slug: terms
-updated: 2026-11-28
+updated: 2026-12-03
 === en
 # Terms of use
 desc: The rules for using this website and the software published here.
@@ -23,6 +23,9 @@ The software works on Robinhood Chain, where ETH and USDG have real value. Neith
 
 ## Acceptable use
 You may not use the website or software to break the law, finance prohibited activity, evade sanctions, infringe rights, attack systems or mislead others.
+
+## Community rules
+If you use Community you are responsible for what you post and send. Do not post scams, phishing links, fake giveaways or airdrops, impersonation of {b} or anyone else, requests for recovery phrases or private keys, malware, illegal content, content that sexualises minors, harassment, hate, spam or other people’s private information. Do not post content you have no right to share. {b} staff will never message you first or ask for your recovery phrase. Moderators may hide content and suspend accounts that break these rules, and we report illegal content where the law requires it. Posts by other people are their own and are not advice or an endorsement by {b}.
 
 ## No advice
 Nothing here is financial, investment, legal or tax advice. {p} is not a bank, broker, exchange, payment institution or custodian.

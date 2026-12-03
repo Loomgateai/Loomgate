@@ -1,5 +1,5 @@
 slug: privacy
-updated: 2026-11-28
+updated: 2026-12-03
 === en
 # Privacy policy
 desc: What this website and app handle, what becomes public on the chain and what you can ask us to do.
@@ -20,6 +20,9 @@ It covers visitors to this website, users of the web app and people who contact 
 | Saved settings | The vault you last opened and your risk confirmation | Stored in your browser only |
 | Chain data | Addresses, amounts, names and notes you write | Published permanently on a public blockchain |
 | Technical logs | IP address, browser type, time and page requested | Recorded by the hosting provider and by network endpoints you reach |
+| Community account | Wallet address, name, bio, profile picture, message settings, the vault you verify, follows, likes, blocks and reports | Supabase, only if you sign in to Community |
+| Community posts and files | Posts, replies, images, videos and agent receipts you share | Supabase; public to everyone who visits |
+| Direct messages | Messages and files you send | Supabase; readable by you, the other person and, for a reported message, our moderators |
 
 The app never asks for a private key or recovery phrase. Please do not send identity numbers, health information, financial account details or passwords through the form.
 
@@ -35,9 +38,13 @@ A blockchain is public and permanent. We cannot change or delete what has been w
 ## AI assistants
 If you connect an assistant through the connector, the rules, addresses, amounts and notes it reads are processed by that assistant’s provider under your agreement with them.
 
+## Community
+Community is optional. To sign in you sign a short message with your wallet; it sends no transaction. Your posts, replies, images, videos, profile, followers and likes are public, and anyone can link them to your wallet address and its activity on the chain. Images are re-drawn in your browser before upload, which removes location data stored in photos; videos are uploaded as they are, so check them first. If you switch on agent receipts, the amount, agent name, payee name and request number of each paid request from your verified vault are published; the agent’s note is not. You can delete your posts at any time. Moderators can hide posts, read messages that someone reports and suspend accounts that break the [community rules](#/terms). Community data is stored by Supabase, listed under [sub-processors](#/subprocessors).
+
 ## Why we use data
 | Purpose | Basis |
 | Answer your request | Your consent, and steps taken at your request |
+| Run Community and keep it safe | Performing our agreement with you, and our legitimate interest in preventing scams and abuse |
 | Run and protect the website | Our legitimate interest in a working and secure service |
 | Meet legal duties | Legal obligation |
 
@@ -56,7 +63,7 @@ The website’s code sets no cookies and runs no advertising trackers. The app s
 Some providers may process data outside your country. Where that happens we require protection that meets applicable law.
 
 ## How long we keep it
-We keep enquiry data for up to 12 months after our last contact, then delete it, unless the law requires longer. Technical logs follow the provider’s retention period. Chain data remains on the chain.
+We keep enquiry data for up to 12 months after our last contact, then delete it, unless the law requires longer. Community posts and messages stay until you or a moderator delete them; to delete your whole Community account, contact us. Technical logs follow the provider’s retention period. Chain data remains on the chain.
 
 ## Your rights
 Depending on the law that applies to you, including Indonesia’s Law No. 27 of 2022 on personal data protection and its implementing regulations, you may ask to:

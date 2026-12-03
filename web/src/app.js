@@ -395,7 +395,9 @@ const block = ([type, d]) => {
   }
 };
 function subTable() {
-  const list = Array.isArray(CONFIG.subprocessors) ? CONFIG.subprocessors : [];
+  const list = (Array.isArray(CONFIG.subprocessors) ? CONFIG.subprocessors : []).slice();
+  /* Community runs on Supabase as soon as it is configured, so it is listed whenever it is */
+  if (CONFIG.supabaseUrl && !list.some(x => /supabase/i.test(asText(x.name) || ''))) list.push({ name: 'Supabase', purpose: 'Community: accounts, posts, files and messages', location: 'The region chosen for the project, and the United States' });
   if (!list.length) return `<div class="warn">No providers are listed yet. This page will name each company that hosts this website or delivers messages sent to us.</div>`;
   const val = v => esc(asText(v) || '-');
   return tableHtml([['Provider', 'Purpose', 'Location'], ...list.map(x => [val(x.name), val(x.purpose), val(x.location)])]);
@@ -604,8 +606,8 @@ function notFound() {
 }
 
 /* ---------------------------------------------------------------- header, menu, footer */
-const NAV = () => [['How it works', '#how'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Docs', '#/guides']];
-const NAV_MORE = () => [['Spending', '#/pay'], ['Contract', '#/contract'], ['Roadmap', '#/roadmap'], ['Use cases', '#/cases']];
+const NAV = () => [['How it works', '#how'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Community', '#/community'], ['Docs', '#/guides']];
+const NAV_MORE = () => [['Network', '#/network'], ['Spending', '#/pay'], ['Contract', '#/contract'], ['Roadmap', '#/roadmap'], ['Use cases', '#/cases']];
 /* the repository, once its address is set in config.js; "path" points to a file inside it */
 const repoUrl = (path = '') => CONFIG.githubUrl ? CONFIG.githubUrl.replace(/\/+$/, '') + path : '';
 const repoIcon = () => repoUrl() ? `<a class="hgh" href="${esc(repoUrl())}" target="_blank" rel="noopener" aria-label="{b} on GitHub" title="Source code on GitHub">${BRAND_ICONS.github}</a>` : '';
@@ -628,7 +630,7 @@ function chrome() {
   $('#footer').innerHTML = T(`<div class="wrap"><div class="top">
       <div>${brand}<p class="meta">© {y} {b}<br>Spending rules for AI agents<br>Built for Robinhood Chain${CONFIG.contactEmail ? `<br><a class="u" href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : ''}</p>${CONFIG.tokenAddress ? `<p class="ca-line">$${esc(CONFIG.tokenSymbol || 'LOOM')} CA: <code>${esc(CONFIG.tokenAddress)}</code> <button type="button" class="mini" data-copytext="${esc(CONFIG.tokenAddress)}"><span>Copy</span></button></p>` : ''}${socialLinks()}</div>
       <div class="fcols">
-        ${col('Product', [['App', '#/app'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Contract', '#/contract']])}
+        ${col('Product', [['App', '#/app'], ['Community', '#/community'], ['Simulator', '#/simulator'], ['Agents', '#/agents'], ['Network', '#/network'], ['Contract', '#/contract']])}
         ${col('Explore', [['What agents pay for', '#/pay'], ['Use cases', '#/cases'], ['Roadmap', '#/roadmap'], ['FAQ', '#/faq'], ['About', '#/about'], ['Contact', '#/contact']])}
         ${col('Docs', [...FOOT_GUIDES.map(s => [short(s), `#/guides/${s}`]), ['All guides', '#/guides'], ['Robinhood Chain docs', DOCS_URL]])}
         ${col('Legal', [['Privacy', '#/privacy'], ['Terms of use', '#/terms'], ['Risk disclosure', '#/risks'], ['Sub-processors', '#/subprocessors'], ['Cookies', '#/cookies']])}
@@ -1142,7 +1144,7 @@ function pageControls() {
 
 /* ---------------------------------------------------------------- router */
 const PAGES = { app: appPage, simulator, agents, network, contract: contractPage, roadmap, faq: faqPage, about, contact, demo: contact };
-const DETAIL = { guides: [guides, article], cases: [cases, caseDetail], pay: [payHub, payDetail] };
+const DETAIL = { guides: [guides, article], cases: [cases, caseDetail], pay: [payHub, payDetail], community: [() => communityPage(''), communityPage] };
 let currentKey = null, pendingJump = '';
 /* values carried into the form (kept in memory, never in the URL) */
 let prefill = null;
@@ -1174,7 +1176,7 @@ function render(key) {
   currentKey = key;
   if (key === 'contact') { fillForm(); paintContact(); }
 }
-function startEffects() { tokenSupply(); reveals(); typewriter(); diagram(); journey(); tilt(); liveCards(); progressBar(); pageControls(); liveStatus(); dappStart(); simStart(); payStart(); }
+function startEffects() { tokenSupply(); reveals(); typewriter(); diagram(); journey(); tilt(); liveCards(); progressBar(); pageControls(); liveStatus(); dappStart(); simStart(); payStart(); communityStart(); }
 
 function route() {
   const { key, anchor } = parseHash();

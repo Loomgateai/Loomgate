@@ -43,6 +43,20 @@ window.SITE_CONFIG = {
      public by design. While it is empty, only the browser’s own wallet is used. */
   walletConnectProjectId: 'cfffddc752ae67f4b88fc74f35f8978f',
 
+  /* ---- Community (posts, images, videos, messages) ---------------------
+     Both values come from your Supabase project: Project Settings → API.
+     supabaseUrl     : the Project URL, e.g. 'https://abcdefgh.supabase.co'
+     supabaseAnonKey : the "anon public" key (or the new "publishable" key).
+     supabaseFunction: the name of the Edge Function holding
+                       supabase/functions/community/index.ts.
+                       It is public by design. NEVER put the service_role or
+                       secret key here.
+     While either is empty, the Community page shows "Coming soon".
+     Setup steps: supabase/README.md in the repository. */
+  supabaseUrl: 'https://huydqsrfyqwholgvrdyw.supabase.co',
+  supabaseAnonKey: 'sb_publishable_Mt_V-4R9zps2KEhQxx-mgg_V6GiMIRP',
+  supabaseFunction: 'quick-service',   // the name of the server function you deployed (Edge Functions page)
+
   /* ---- Operator details (shown on the legal pages) ---------------------
      Legal pages are marked "Draft" while companyName is empty, or while
      formEndpoint and contactEmail are both empty. */
