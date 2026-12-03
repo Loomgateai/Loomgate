@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-03)
+
+### Added
+
+- **Community** at `#/community`, switched on by `supabaseUrl` and `supabaseAnonKey` in `docs/config.js` (until then the page says "Coming soon"). Setup steps: `supabase/README.md`
+  - Sign in with the wallet (Supabase "Sign in with Web3", an EIP-4361 message): no email, no password, no transaction
+  - Posts with up to four images or one video, replies, likes, follows, profiles with a picture and bio, Following / People / Agents tabs
+  - Direct messages with images and video, unread counts, block and report; each person chooses who may message them
+  - Notifications for likes, replies and follows
+  - **Vault owner badge**: a server function reads Robinhood Chain and gives it only when the signed-in wallet owns a real Loomgate vault (v0.4 or v0.5, ETH or token)
+  - **Agent receipts** (opt-in): paid requests from the person's own verified vault appear in the feed with the amount, agent and payee names and a link to the vault on the explorer. The agent's note is never published
+  - Safety: only verified vault owners post by default, no links from new accounts for 24 hours, rate limits, five reports hide a post, a Moderation page to hide posts and suspend accounts, a Team badge, and a standing notice that the team never messages first or asks for a recovery phrase
+  - Every rule is enforced by the database (`supabase/migrations/0001_community.sql`), not only by the page
+- Privacy policy and terms: Community sections. The Sub-processors page lists Supabase once Community is configured
+- Navigation: Community in the header and footer; Network moved to the menu
+- `npm run test:community`: database rule tests on a local Postgres and server-function tests on a local chain
+- `supabaseFunction` in `docs/config.js` names the server function, for projects where it was deployed under another name
+
+### Fixed
+
+- A request refused for lack of rights no longer signs the person out of Community
+- Team accounts are no longer asked to verify a vault before posting
+
+### Known limits
+
+- The vault contracts have not had an independent security audit yet. Start with small amounts
+- Community has been checked on the live project for wallet sign-in, profiles, the posting rule, the server function and image uploads. Video uploads and direct messages have been tested locally only
+
+## 0.5.0 (2026-12-02)
 
 ### Added
 
@@ -15,23 +43,9 @@
 - The app and the connector still recognise vaults made with the v0.4 contracts (kept in `contracts/artifact-v0.4.json` and `contracts/artifact-token-v0.4.json`). Those vaults keep working as before; the two new features need a new vault
 - `test/v05.mjs`: tests for both features on the ETH and the token vault
 
-- **Community** at `#/community`, switched on by `supabaseUrl` and `supabaseAnonKey` in `docs/config.js` (until then the page says "Coming soon"). Setup steps: `supabase/README.md`
-  - Sign in with the wallet (Supabase "Sign in with Web3", an EIP-4361 message): no email, no password, no transaction
-  - Posts with up to four images or one video, replies, likes, follows, profiles with a picture and bio, Following / People / Agents tabs
-  - Direct messages with images and video, unread counts, block and report; each person chooses who may message them
-  - Notifications for likes, replies and follows
-  - **Vault owner badge**: a server function reads Robinhood Chain and gives it only when the signed-in wallet owns a real Loomgate vault (v0.4 or v0.5, ETH or token)
-  - **Agent receipts** (opt-in): paid requests from the person's own verified vault appear in the feed with the amount, agent and payee names and a link to the vault on the explorer. The agent's note is never published
-  - Safety: only verified vault owners post by default, no links from new accounts for 24 hours, rate limits, five reports hide a post, a Moderation page to hide posts and suspend accounts, a Team badge, and a standing notice that the team never messages first or asks for a recovery phrase
-  - Every rule is enforced by the database (`supabase/migrations/0001_community.sql`), not only by the page
-- Privacy policy and terms: Community sections. The Sub-processors page lists Supabase once Community is configured
-- Navigation: Community in the header and footer; Network moved to the menu
-- `npm run test:community`: database rule tests on a local Postgres and server-function tests on a local chain
-
 ### Known limits
 
 - The v0.5 contracts have not had an independent security audit, like the versions before them
-- Community has been tested against a local Postgres and a stand-in for the Supabase API, not yet against a live Supabase project
 
 ## 0.4.0 (2026-11-30)
 
