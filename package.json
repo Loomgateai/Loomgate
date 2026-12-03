@@ -15,8 +15,10 @@
     "build:agent": "node scripts/build-agent.mjs",
     "build:vendor": "esbuild web/vendor/entry.js --bundle --minify --format=iife --global-name=VIEM --outfile=web/vendor/viem.min.js && npm run build:wallet",
     "build:wallet": "esbuild web/vendor/wc-entry.js --bundle --minify --format=iife --global-name=LoomgateWallet --platform=browser --target=es2020 --define:process.env.NODE_ENV=\\\"production\\\" --define:global=globalThis --legal-comments=eof --outfile=web/static/vendor/wallet-window.js",
-    "build:all": "npm run compile && npm run build:agent && npm run build",
-    "test": "node test/run.mjs"
+    "build:all": "npm run compile && npm run build:agent && npm run build:community && npm run build",
+    "test": "node test/run.mjs",
+    "build:community": "node scripts/build-community.mjs",
+    "test:community": "bash supabase/tests/run.sh && node supabase/tests/function.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

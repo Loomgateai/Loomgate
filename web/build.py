@@ -167,7 +167,7 @@ for marker, text in {
     '/*__FONTS__*/': font_css,
     '/*__CSS__*/': read('styles.css'),
     '/*__CONTENT__*/': content,
-    '/*__JS__*/': read('app.js').replace('/*__MODULES__*/', '\n'.join(read(n) for n in ('onchain.js', 'sim.js', 'dapp.js', 'pay.js'))),
+    '/*__JS__*/': read('app.js').replace('/*__MODULES__*/', '\n'.join(read(n) for n in ('onchain.js', 'sim.js', 'dapp.js', 'pay.js', 'community.js'))),
 }.items():
     assert marker in html, marker
     html = html.replace(marker, text)

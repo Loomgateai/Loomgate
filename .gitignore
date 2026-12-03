@@ -8,3 +8,6 @@ __pycache__/
 *.key
 .env
 .env.*
+
+# created by local Deno runs of the community function tests
+deno.lock
