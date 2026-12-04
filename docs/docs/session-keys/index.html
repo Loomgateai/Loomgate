@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session keys and account abstraction: where this could go · Loomgate docs</title>
+<meta name="description" content="A plain explanation of session keys, and why Loomgate does not use them yet.">
+<link rel="canonical" href="https://loomgate.run/docs/session-keys/">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#f5f3f1;--ink:#111110;--ink2:#363533;--mute:#6d6a66;--line:#dad7d3;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Schibsted Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+header a{text-decoration:none}.brand{font-weight:600;font-size:20px}header nav a{margin-left:18px;font-size:14px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:44px;margin:40px 0 10px}h2{font-size:28px;margin:38px 0 10px}
+.lead{font-size:18px;color:var(--ink2)}.callout{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:22px 0}
+.callout p{margin:6px 0}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#111110;color:#f5f3f1;padding:16px;border-radius:10px;overflow:auto}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.aside{border-left:3px solid var(--ink);padding:4px 14px;margin:16px 0}
+.aside b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.note{color:var(--mute);font-size:14px}
+ul.guides{list-style:none;padding:0}ul.guides li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+ul.guides a{font-weight:600;text-decoration:none}ul.guides p{margin:4px 0 0;color:var(--ink2)}
+footer{margin-top:60px;padding-top:22px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://loomgate.run/">loomgate</a><nav><a href="/docs/">Docs</a><a href="https://loomgate.run/#/app">App</a><a href="https://loomgate.run/#/community">Community</a><a href="https://github.com/Loomgateai/Loomgate">GitHub</a></nav></header>
+<main>
+<h1>Session keys and account abstraction: where this could go</h1>
+<p class="lead">A plain explanation of session keys, and why Loomgate does not use them yet.</p>
+<div class="callout"><p><b>A session key is a limited, temporary permission to act for a smart account.</b></p><p>Loomgate does not use session keys today. This briefing explains the idea.</p></div>
+<h2>The building blocks</h2>
+<p>ERC-4337 lets smart contract accounts send operations through a separate mempool, with bundlers delivering them to a shared entry point contract. EIP-7702 lets an ordinary account delegate to contract code. Robinhood Chain documents support for account abstraction.</p>
+<h2>What a session key adds</h2>
+<p>A smart account can accept a second key for a limited time, limited targets or limited amounts. The agent holds that key and the main key stays with the person.</p>
+<h2>How Loomgate works instead</h2>
+<p>Loomgate keeps funds in a separate vault contract. Each agent is an ordinary account listed in the vault, and the vault enforces the limits. It is simple to read and test, but each agent pays its own fees.</p>
+<h2>Possible benefits</h2>
+<table><thead><tr><th>Today</th><th>With session keys</th></tr></thead><tbody><tr><td>Funds sit in a vault</td><td>Funds could stay in a smart account</td></tr><tr><td>Agents hold ETH for fees</td><td>Fees could be sponsored</td></tr><tr><td>One contract type to review</td><td>More parts to review</td></tr></tbody></table>
+<h2>Before adopting it</h2>
+<p>Each added part needs its own review: the account, the permission module, the bundler and any paymaster. It is listed as not built yet on the <a class="u" href="https://loomgate.run/#/roadmap">roadmap</a>.</p>
+<p class="note">This is background, not a description of a working feature.</p>
+<h2>Questions</h2>
+<h3>Can I use session keys with Loomgate now?</h3><p>No. It uses ordinary agent accounts.</p>
+<h3>Are session keys automatically safer?</h3><p>No. Safety depends on how narrow the permission is and on the code that enforces it.</p>
+<h3>Will existing vaults upgrade?</h3><p>The current vault cannot be upgraded. A new design would mean a new contract.</p>
+<h3>Does this change what the agent may spend?</h3><p>The limits you choose matter in both designs.</p>
+<p class="note">Also in the app: <a href="https://loomgate.run/#/guides/session-keys">https://loomgate.run/#/guides/session-keys</a></p>
+</main>
+<footer><a href="/docs/">All docs</a><a href="https://github.com/Loomgateai/Loomgate/releases">Releases</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol">Contract source</a><a href="https://loomgate.run/#/privacy">Privacy</a><br>
+The vault contracts have not had an independent security audit. Start with small amounts.</footer>
+</body>
+</html>

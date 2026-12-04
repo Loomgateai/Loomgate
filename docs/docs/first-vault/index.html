@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first vault on Robinhood Chain · Loomgate docs</title>
+<meta name="description" content="Add the network, create a vault, set tiny limits and try the whole loop with a very small amount.">
+<link rel="canonical" href="https://loomgate.run/docs/first-vault/">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#f5f3f1;--ink:#111110;--ink2:#363533;--mute:#6d6a66;--line:#dad7d3;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Schibsted Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+header a{text-decoration:none}.brand{font-weight:600;font-size:20px}header nav a{margin-left:18px;font-size:14px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:44px;margin:40px 0 10px}h2{font-size:28px;margin:38px 0 10px}
+.lead{font-size:18px;color:var(--ink2)}.callout{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:22px 0}
+.callout p{margin:6px 0}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#111110;color:#f5f3f1;padding:16px;border-radius:10px;overflow:auto}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.aside{border-left:3px solid var(--ink);padding:4px 14px;margin:16px 0}
+.aside b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.note{color:var(--mute);font-size:14px}
+ul.guides{list-style:none;padding:0}ul.guides li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+ul.guides a{font-weight:600;text-decoration:none}ul.guides p{margin:4px 0 0;color:var(--ink2)}
+footer{margin-top:60px;padding-top:22px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://loomgate.run/">loomgate</a><nav><a href="/docs/">Docs</a><a href="https://loomgate.run/#/app">App</a><a href="https://loomgate.run/#/community">Community</a><a href="https://github.com/Loomgateai/Loomgate">GitHub</a></nav></header>
+<main>
+<h1>Your first vault on Robinhood Chain</h1>
+<p class="lead">Add the network, create a vault, set tiny limits and try the whole loop with a very small amount.</p>
+<div class="callout"><p><b>The app uses real funds. The vault contracts are not independently audited yet.</b></p><p>Learn the steps in the <a class="u" href="https://loomgate.run/#/simulator">simulator</a> first, where no funds are involved.</p></div>
+<h2>What you need</h2>
+<ul><li>A wallet that lets you add a custom EVM network</li><li>A browser that can reach the wallet: the wallet’s own browser on a phone, or an extension on a computer</li><li>A small amount of ETH on Robinhood Chain for network fees</li><li>For a USDG vault, a small amount of USDG on Robinhood Chain</li></ul>
+<h2>Connect</h2>
+<p>Open the <a class="u" href="https://loomgate.run/#/app">app</a> in that browser. Connect your wallet and switch network when asked. Your wallet shows the details before saving them: compare the chain ID, 4663, with the official documentation.</p>
+<h2>Create the vault</h2>
+<p>Pick the vault’s currency, ETH or USDG, then choose to create it. A vault keeps that currency for good. An ETH vault can take a first deposit at once; a USDG vault is funded on its Overview tab after it exists. The app asks you to confirm the risk before money goes in. Your wallet shows the transaction before you sign. Copy the vault address and keep it: it is how you open the vault again from another device.</p>
+<h2>Set up the first rules</h2>
+<ul><li><b>Approve a payee.</b> A second account of your own is a good first target.</li><li><b>Add an agent</b> with another account’s address and tiny limits.</li><li><b>Deposit</b> a very small amount into the vault.</li></ul>
+<h2>Try the whole loop</h2>
+<p>Switch your wallet to the agent account. A Request tab appears in the app. Send one payment below the threshold and one above it, then switch back to the owner account and decide the waiting one. Then try pause, revoke and withdraw.</p>
+<h2>Before you add more</h2>
+<ul><li><b>Check the vault on the explorer</b> and confirm that you are the owner.</li><li><b>Save the vault address</b> somewhere safe.</li><li><b>Confirm that a payment and a withdrawal both worked</b> before you rely on the vault.</li><li><b>Keep limits low</b> until you have watched the agent work.</li></ul>
+<div class="aside"><b>Worth noticing</b>Never type a recovery phrase into any website, including this one. No part of this app asks for it.</div>
+<p class="note">Names and notes you type are public on the chain.</p>
+<h2>Questions</h2>
+<h3>Can I try it without real money?</h3><p>Use the simulator. It follows the same checks as the contract and sends nothing to any network.</p>
+<h3>How much should I put in first?</h3><p>A small amount, enough to test a deposit, a payment and a withdrawal.</p>
+<h3>The app says no wallet was found. What now?</h3><p>Open the site inside your wallet app’s browser, or use a browser with a wallet extension.</p>
+<h3>What if the network is not reachable?</h3><p>Public endpoints are rate limited and can be busy. Wait, then try again or check the explorer.</p>
+<p class="note">Also in the app: <a href="https://loomgate.run/#/guides/first-vault">https://loomgate.run/#/guides/first-vault</a></p>
+</main>
+<footer><a href="/docs/">All docs</a><a href="https://github.com/Loomgateai/Loomgate/releases">Releases</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol">Contract source</a><a href="https://loomgate.run/#/privacy">Privacy</a><br>
+The vault contracts have not had an independent security audit. Start with small amounts.</footer>
+</body>
+</html>

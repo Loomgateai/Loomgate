@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spending rules for an AI agent: what to set and why · Loomgate docs</title>
+<meta name="description" content="Per-payment caps, daily totals, approval thresholds, payee lists, expiry and the two ways to stop everything.">
+<link rel="canonical" href="https://loomgate.run/docs/spending-rules/">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#f5f3f1;--ink:#111110;--ink2:#363533;--mute:#6d6a66;--line:#dad7d3;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Schibsted Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+header a{text-decoration:none}.brand{font-weight:600;font-size:20px}header nav a{margin-left:18px;font-size:14px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:44px;margin:40px 0 10px}h2{font-size:28px;margin:38px 0 10px}
+.lead{font-size:18px;color:var(--ink2)}.callout{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:22px 0}
+.callout p{margin:6px 0}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#111110;color:#f5f3f1;padding:16px;border-radius:10px;overflow:auto}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.aside{border-left:3px solid var(--ink);padding:4px 14px;margin:16px 0}
+.aside b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.note{color:var(--mute);font-size:14px}
+ul.guides{list-style:none;padding:0}ul.guides li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+ul.guides a{font-weight:600;text-decoration:none}ul.guides p{margin:4px 0 0;color:var(--ink2)}
+footer{margin-top:60px;padding-top:22px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://loomgate.run/">loomgate</a><nav><a href="/docs/">Docs</a><a href="https://loomgate.run/#/app">App</a><a href="https://loomgate.run/#/community">Community</a><a href="https://github.com/Loomgateai/Loomgate">GitHub</a></nav></header>
+<main>
+<h1>Spending rules for an AI agent: what to set and why</h1>
+<p class="lead">Per-payment caps, daily totals, approval thresholds, payee lists, expiry and the two ways to stop everything.</p>
+<div class="callout"><p><b>Spending rules turn “please be careful” into limits a contract checks before money moves.</b></p><p>The agent can ask. Only the rules decide.</p></div>
+<h2>Start from the worst case</h2>
+<p>Ask what happens if the agent is tricked or simply wrong all day. The answer is the daily total, paid to your approved payees. The day changes at 00:00 UTC, so around that moment it can be twice the total. Choose a figure you could lose without trouble.</p>
+<h2>The five settings</h2>
+<table><thead><tr><th>Setting</th><th>What it limits</th><th>A cautious start</th></tr></thead><tbody><tr><td>Largest single payment</td><td>One purchase</td><td>The price of a normal query</td></tr><tr><td>Largest total per day</td><td>Everything paid in one UTC day</td><td>A few normal purchases</td></tr><tr><td>Ask me above</td><td>Payments that need your signature</td><td>Zero, so everything waits</td></tr><tr><td>Expiry</td><td>How long the key works</td><td>The length of the task</td></tr><tr><td>Payee list</td><td>Who can be paid</td><td>One address</td></tr></tbody></table>
+<h2>How a request is checked</h2>
+<p>The vault first checks that the agent is active. It then checks the pause switch, the expiry, the payee, the amount, the single-payment cap and the daily total. A request that fails any check is refused and nothing is recorded.</p>
+<h2>When a payment waits</h2>
+<p>A payment larger than your threshold is recorded as waiting. When you approve it, the rules in force at that moment are checked again. Blocking the payee, lowering a cap or pausing the vault therefore also stops requests already in the queue.</p>
+<div class="aside"><b>Worth noticing</b>The payee list is shared by every agent in a vault. If two agents must never pay the same addresses, give them separate vaults.</div>
+<h2>Two ways to stop</h2>
+<ul><li><b>Revoke</b> one agent. Its key can no longer request, and its waiting requests can only be rejected.</li><li><b>Pause</b> the vault. No payment leaves, including approvals. You can still withdraw.</li></ul>
+<h2>Review and widen slowly</h2>
+<ul><li><b>Read the activity list</b> after the first week.</li><li><b>Check each payment</b> against what you actually received.</li><li><b>Raise one limit at a time</b>, and only when the history supports it.</li></ul>
+<p class="note">The contract checks amounts and addresses. It cannot check that you got what you paid for.</p>
+<h2>Questions</h2>
+<h3>Does the daily total include approved payments?</h3><p>Yes. Every payment counts on the UTC day it is actually paid.</p>
+<h3>Can the agent change its own limits?</h3><p>No. Only the owner account can change rules, payees or the pause switch.</p>
+<h3>What does a threshold of zero do?</h3><p>Every payment waits for the owner, whatever its size.</p>
+<h3>Are limits per agent or per vault?</h3><p>Limits are set per agent. The payee list, balance and pause switch belong to the vault.</p>
+<p class="note">Also in the app: <a href="https://loomgate.run/#/guides/spending-rules">https://loomgate.run/#/guides/spending-rules</a></p>
+</main>
+<footer><a href="/docs/">All docs</a><a href="https://github.com/Loomgateai/Loomgate/releases">Releases</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol">Contract source</a><a href="https://loomgate.run/#/privacy">Privacy</a><br>
+The vault contracts have not had an independent security audit. Start with small amounts.</footer>
+</body>
+</html>

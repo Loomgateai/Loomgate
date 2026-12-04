@@ -11,6 +11,8 @@
 
 <p>
   <a href="https://loomgate.run"><b>loomgate.run</b></a> ·
+  <a href="https://loomgate.run/docs/"><b>Docs</b></a> ·
+  <a href="https://loomgate.run/#/community">Community</a> ·
   <a href="#quick-start-in-codespaces">Quick start</a> ·
   <a href="#using-the-vault">Use the vault</a> ·
   <a href="#connect-an-ai-agent">Connect an agent</a> ·

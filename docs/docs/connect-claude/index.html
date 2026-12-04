@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Claude to your vault with MCP · Loomgate docs</title>
+<meta name="description" content="Create an agent key, register it, add the Loomgate connector to Claude Code or Claude Desktop and make a first test payment.">
+<link rel="canonical" href="https://loomgate.run/docs/connect-claude/">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#f5f3f1;--ink:#111110;--ink2:#363533;--mute:#6d6a66;--line:#dad7d3;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Schibsted Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+header a{text-decoration:none}.brand{font-weight:600;font-size:20px}header nav a{margin-left:18px;font-size:14px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:44px;margin:40px 0 10px}h2{font-size:28px;margin:38px 0 10px}
+.lead{font-size:18px;color:var(--ink2)}.callout{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:22px 0}
+.callout p{margin:6px 0}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#111110;color:#f5f3f1;padding:16px;border-radius:10px;overflow:auto}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.aside{border-left:3px solid var(--ink);padding:4px 14px;margin:16px 0}
+.aside b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.note{color:var(--mute);font-size:14px}
+ul.guides{list-style:none;padding:0}ul.guides li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+ul.guides a{font-weight:600;text-decoration:none}ul.guides p{margin:4px 0 0;color:var(--ink2)}
+footer{margin-top:60px;padding-top:22px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://loomgate.run/">loomgate</a><nav><a href="/docs/">Docs</a><a href="https://loomgate.run/#/app">App</a><a href="https://loomgate.run/#/community">Community</a><a href="https://github.com/Loomgateai/Loomgate">GitHub</a></nav></header>
+<main>
+<h1>Connect Claude to your vault with MCP</h1>
+<p class="lead">Create an agent key, register it, add the Loomgate connector to Claude Code or Claude Desktop and make a first test payment.</p>
+<div class="callout"><p><b>The connector is a small program on your computer. Claude calls its tools, it signs with the agent’s key, and your vault contract decides.</b></p><p>Your owner wallet is never involved.</p></div>
+<h2>Before you start</h2>
+<ul><li><b>A vault</b> created in the <a class="u" href="https://loomgate.run/#/app">app</a>, holding a very small amount of ETH or USDG.</li><li><b>A computer</b> with Node.js 22 or newer.</li><li><b>The two files</b> from the <a class="u" href="https://loomgate.run/#/agents">agents page</a>: the connector and the key tool.</li></ul>
+<h2>Make the agent key</h2>
+<p>Run the key tool once. It writes the key to a file that only your user account can read, where your system supports that, and prints the address. Do not paste the key into a chat.</p>
+<pre><code>node keygen.mjs agent.key</code></pre>
+<h2>Register the agent</h2>
+<p>In the app, open Agents and add the printed address with small limits. Approve one payee under Payees. Then send the agent a little ETH on Robinhood Chain, so it can pay network fees.</p>
+<h2>Add the connector</h2>
+<p>For Claude Code, run this in a terminal with your own vault address and full file paths. Payments use real funds, so the connector starts only when the network setting says mainnet. It reads the vault’s currency by itself.</p>
+<pre><code>claude mcp add \
+  --env LOOMGATE_NETWORK=mainnet \
+  --env LOOMGATE_VAULT=0xYourVaultAddress \
+  --env LOOMGATE_KEY_FILE=/full/path/agent.key \
+  --transport stdio loomgate -- node /full/path/loomgate-mcp.mjs</code></pre>
+<p>For Claude Desktop, open the developer settings, choose to edit the configuration and add a `loomgate` entry with the same command and variables. Quit the app completely and start it again. The <a class="u" href="https://loomgate.run/#/agents">agents page</a> shows the full entry.</p>
+<h2>Make a first payment</h2>
+<p>Ask Claude to read your spending rules, then to pay an approved payee a tiny amount. Open the Activity tab in the app and confirm that the payment is there.</p>
+<div class="aside"><b>Worth noticing</b>The connector offers no way to change rules. Your Claude app may ask before it runs a tool. If you allow the payment tool permanently, payments inside the limits go through without asking you.</div>
+<h2>If it does not work</h2>
+<table><thead><tr><th>What you see</th><th>Likely cause</th></tr></thead><tbody><tr><td>The server does not start</td><td>A wrong file path, or Node.js older than 22</td></tr><tr><td>Agent is not active</td><td>The address was not added, or was revoked</td></tr><tr><td>Not enough for fees</td><td>The agent account has no ETH on Robinhood Chain</td></tr><tr><td>Not a Loomgate vault</td><td>The vault address is wrong or incomplete</td></tr><tr><td>Payee not approved</td><td>The address is missing from the payee list</td></tr></tbody></table>
+<p class="note">Tested with an MCP test client against local chains. Not yet tested on Robinhood Chain itself or inside each Claude app, so report what differs.</p>
+<h2>Questions</h2>
+<h3>Does Claude get my wallet key?</h3><p>No. The connector uses only the agent key, which has no power beyond the limits you gave it.</p>
+<h3>Are the payments real?</h3><p>Yes. They use real ETH or USDG on Robinhood Chain and cannot be reversed, and the code has not had an independent audit.</p>
+<h3>Does it work from the web version of Claude?</h3><p>This connector is a local program, so it needs an app that can start local MCP servers.</p>
+<p class="note">Also in the app: <a href="https://loomgate.run/#/guides/connect-claude">https://loomgate.run/#/guides/connect-claude</a></p>
+</main>
+<footer><a href="/docs/">All docs</a><a href="https://github.com/Loomgateai/Loomgate/releases">Releases</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol">Contract source</a><a href="https://loomgate.run/#/privacy">Privacy</a><br>
+The vault contracts have not had an independent security audit. Start with small amounts.</footer>
+</body>
+</html>
