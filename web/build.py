@@ -184,7 +184,7 @@ packed = dumps({n: base64.b64encode(gzip.compress((root / 'static' / 'agent' / n
 # docs/ is rebuilt piece by piece, so files that belong to the site owner stay untouched
 site = repo / 'docs'
 site.mkdir(exist_ok=True)
-for name in ('agent', 'contract'):
+for name in ('agent', 'contract', 'docs'):
     shutil.rmtree(site / name, ignore_errors=True)
 shutil.copytree(root / 'static', site, dirs_exist_ok=True)
 (site / 'contract').mkdir()
@@ -194,4 +194,6 @@ if not (site / 'config.js').exists():
     shutil.copy(root / 'config.default.js', site / 'config.js')
     print('docs/config.js created from web/config.default.js')
 (site / 'index.html').write_text(html.replace('<!--__CONFIG_FILE__-->', '<script src="config.js"></script>'), encoding='utf-8')
+import static_docs
+static_docs.build(articles, site)
 print('docs/ ready | index.html', round(len(html.encode()) / 1024), 'KB |', len(articles), 'articles |', len(legal), 'legal documents')

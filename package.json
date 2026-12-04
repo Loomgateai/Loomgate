@@ -1,6 +1,6 @@
 {
   "name": "loomgate",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Spending rules for AI agents: a vault you own on Robinhood Chain, a web app and an MCP connector.",
   "homepage": "https://loomgate.run",

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://loomgate.run/</loc></url>
+  <url><loc>https://loomgate.run/docs/</loc></url>
+  <url><loc>https://loomgate.run/docs/spending-rules/</loc></url>
+  <url><loc>https://loomgate.run/docs/connect-claude/</loc></url>
+  <url><loc>https://loomgate.run/docs/first-vault/</loc></url>
+  <url><loc>https://loomgate.run/docs/prompt-injection/</loc></url>
+  <url><loc>https://loomgate.run/docs/agent-keys/</loc></url>
+  <url><loc>https://loomgate.run/docs/session-keys/</loc></url>
+  <url><loc>https://loomgate.run/docs/mcp-basics/</loc></url>
+</urlset>

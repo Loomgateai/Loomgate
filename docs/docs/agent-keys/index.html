@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent keys: separate, small and easy to revoke · Loomgate docs</title>
+<meta name="description" content="How to create, store, fund, rotate and retire the key an AI agent uses.">
+<link rel="canonical" href="https://loomgate.run/docs/agent-keys/">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#f5f3f1;--ink:#111110;--ink2:#363533;--mute:#6d6a66;--line:#dad7d3;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Schibsted Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+header a{text-decoration:none}.brand{font-weight:600;font-size:20px}header nav a{margin-left:18px;font-size:14px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:44px;margin:40px 0 10px}h2{font-size:28px;margin:38px 0 10px}
+.lead{font-size:18px;color:var(--ink2)}.callout{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:22px 0}
+.callout p{margin:6px 0}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#111110;color:#f5f3f1;padding:16px;border-radius:10px;overflow:auto}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.aside{border-left:3px solid var(--ink);padding:4px 14px;margin:16px 0}
+.aside b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.note{color:var(--mute);font-size:14px}
+ul.guides{list-style:none;padding:0}ul.guides li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+ul.guides a{font-weight:600;text-decoration:none}ul.guides p{margin:4px 0 0;color:var(--ink2)}
+footer{margin-top:60px;padding-top:22px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://loomgate.run/">loomgate</a><nav><a href="/docs/">Docs</a><a href="https://loomgate.run/#/app">App</a><a href="https://loomgate.run/#/community">Community</a><a href="https://github.com/Loomgateai/Loomgate">GitHub</a></nav></header>
+<main>
+<h1>Agent keys: separate, small and easy to revoke</h1>
+<p class="lead">How to create, store, fund, rotate and retire the key an AI agent uses.</p>
+<div class="callout"><p><b>An agent key is an ordinary account that only one agent uses. Its power is exactly what your vault grants it, plus whatever it holds itself.</b></p><p>Keep both small.</p></div>
+<h2>One agent, one key</h2>
+<p>Separate keys make the history readable and let you cut off one agent without stopping the others. Never reuse your own wallet account: the vault refuses the owner address as an agent.</p>
+<h2>Create it</h2>
+<p>The key tool on the <a class="u" href="https://loomgate.run/#/agents">agents page</a> writes a new key to a file and shows the address only. It refuses to overwrite an existing file.</p>
+<h2>Store it</h2>
+<ul><li>Keep the file out of shared folders and code repositories</li><li>Do not paste it into chats, tickets or screenshots</li><li>Use a machine account with as little other access as possible</li></ul>
+<h2>Fund it</h2>
+<p>The agent needs a little ETH for network fees, held in its own account rather than in the vault. Send small amounts. Anyone holding the key can move that balance, and the vault rules do not protect it.</p>
+<h2>Rotate it</h2>
+<p>Create a new key, add it as an agent, switch the connector to the new file, then revoke the old one. Reject anything the old key left waiting.</p>
+<div class="aside"><b>Worth noticing</b>Revoking is immediate once the transaction is confirmed. A payment already confirmed before that cannot be reversed.</div>
+<h2>Retire it</h2>
+<ul><li><b>Revoke</b> the agent in the app.</li><li><b>Move out</b> any ETH left in the agent account.</li><li><b>Delete</b> the key file.</li></ul>
+<p class="note">Set an expiry on keys for short tasks, so forgetting to revoke has an end date.</p>
+<h2>Questions</h2>
+<h3>Is the key file encrypted?</h3><p>No. It is a plain file protected by your system’s permissions. Protect the machine.</p>
+<h3>Can I use a hardware wallet for an agent?</h3><p>An agent signs without a person present, so a device that needs a button press does not fit. Use it for the owner account instead.</p>
+<h3>What if I lose an agent key?</h3><p>Revoke it and create another. No vault funds are lost.</p>
+<h3>What if I lose the owner key?</h3><p>There is no recovery, and funds in the vault stay locked.</p>
+<p class="note">Also in the app: <a href="https://loomgate.run/#/guides/agent-keys">https://loomgate.run/#/guides/agent-keys</a></p>
+</main>
+<footer><a href="/docs/">All docs</a><a href="https://github.com/Loomgateai/Loomgate/releases">Releases</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol">Contract source</a><a href="https://loomgate.run/#/privacy">Privacy</a><br>
+The vault contracts have not had an independent security audit. Start with small amounts.</footer>
+</body>
+</html>

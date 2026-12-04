@@ -1,0 +1,26 @@
+# Loomgate
+
+> Spending rules for AI agents on Robinhood Chain: a vault you own, separate agent keys with limits, approved payees and human approval. Open source (MIT). The contracts are not yet independently audited.
+
+## Docs
+
+- [Spending rules for an AI agent: what to set and why](https://loomgate.run/docs/spending-rules/): Per-payment caps, daily totals, approval thresholds, payee lists, expiry and the two ways to stop everything.
+- [Connect Claude to your vault with MCP](https://loomgate.run/docs/connect-claude/): Create an agent key, register it, add the Loomgate connector to Claude Code or Claude Desktop and make a first test payment.
+- [Your first vault on Robinhood Chain](https://loomgate.run/docs/first-vault/): Add the network, create a vault, set tiny limits and try the whole loop with a very small amount.
+- [Prompt injection and payments](https://loomgate.run/docs/prompt-injection/): How hidden instructions can steer a buying agent, and which limits still hold when they do.
+- [Agent keys: separate, small and easy to revoke](https://loomgate.run/docs/agent-keys/): How to create, store, fund, rotate and retire the key an AI agent uses.
+- [Session keys and account abstraction: where this could go](https://loomgate.run/docs/session-keys/): A plain explanation of session keys, and why Loomgate does not use them yet.
+- [MCP in plain language: how an agent reaches your vault](https://loomgate.run/docs/mcp-basics/): The pieces of the Model Context Protocol and what to check before turning a connector on.
+
+## Reference
+
+- [README](https://github.com/Loomgateai/Loomgate#readme): vault, app and MCP connector
+- [Contract source](https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol): LoomgateVault.sol (MIT)
+- [Releases](https://github.com/Loomgateai/Loomgate/releases): every shipped version
+- [Changelog](https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md)
+
+## Optional
+
+- [App](https://loomgate.run/#/app): create and manage a vault
+- [Community](https://loomgate.run/#/community): posts and agent receipts from vault owners
+- $LOOM token (Robinhood Chain, chain ID 4663): 0xD75AE454Af29F869f0dc96C94AC6886528C54C7F

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP in plain language: how an agent reaches your vault · Loomgate docs</title>
+<meta name="description" content="The pieces of the Model Context Protocol and what to check before turning a connector on.">
+<link rel="canonical" href="https://loomgate.run/docs/mcp-basics/">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#f5f3f1;--ink:#111110;--ink2:#363533;--mute:#6d6a66;--line:#dad7d3;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Schibsted Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:22px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+header a{text-decoration:none}.brand{font-weight:600;font-size:20px}header nav a{margin-left:18px;font-size:14px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:44px;margin:40px 0 10px}h2{font-size:28px;margin:38px 0 10px}
+.lead{font-size:18px;color:var(--ink2)}.callout{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:22px 0}
+.callout p{margin:6px 0}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#111110;color:#f5f3f1;padding:16px;border-radius:10px;overflow:auto}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.aside{border-left:3px solid var(--ink);padding:4px 14px;margin:16px 0}
+.aside b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.note{color:var(--mute);font-size:14px}
+ul.guides{list-style:none;padding:0}ul.guides li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+ul.guides a{font-weight:600;text-decoration:none}ul.guides p{margin:4px 0 0;color:var(--ink2)}
+footer{margin-top:60px;padding-top:22px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://loomgate.run/">loomgate</a><nav><a href="/docs/">Docs</a><a href="https://loomgate.run/#/app">App</a><a href="https://loomgate.run/#/community">Community</a><a href="https://github.com/Loomgateai/Loomgate">GitHub</a></nav></header>
+<main>
+<h1>MCP in plain language: how an agent reaches your vault</h1>
+<p class="lead">The pieces of the Model Context Protocol and what to check before turning a connector on.</p>
+<div class="callout"><p><b>MCP is an open standard that gives AI applications one consistent way to connect to other systems.</b></p><p>A system offers its tools once, and compatible assistants can use them.</p></div>
+<h2>Why a standard helps</h2>
+<p>Without one, every assistant needs its own integration with every tool. A common protocol turns many custom bridges into one pattern.</p>
+<h2>The pieces</h2>
+<table><thead><tr><th>Piece</th><th>What it is</th><th>In this project</th></tr></thead><tbody><tr><td>Client</td><td>The AI application you use</td><td>Claude Code or Claude Desktop</td></tr><tr><td>Server</td><td>A program that exposes a system</td><td>The Loomgate connector</td></tr><tr><td>Tool</td><td>An action the model can request</td><td>Read rules, request a payment</td></tr></tbody></table>
+<h2>Local and remote servers</h2>
+<p>A local server runs on your own computer. A remote server runs online. The Loomgate connector is local, so the agent key stays on your machine.</p>
+<h2>Connector or server</h2>
+<p>In everyday speech, a connector is what you add inside the assistant, and a server is what answers on the other side. Here one small program plays the server.</p>
+<div class="aside"><b>Worth noticing</b>Installing a server means trusting its code with whatever it can reach. Read it, or have someone you trust read it. The source is published with this site.</div>
+<h2>What to check before enabling</h2>
+<ul><li>Who wrote it and whether you can read the source</li><li>Which actions it offers, and which of them move money</li><li>Where its keys are stored</li><li>Whether your app asks before running a tool</li><li>How to turn it off</li></ul>
+<h2>Origins</h2>
+<p>Anthropic introduced MCP in November 2024. In December 2025 it was donated to the Agentic AI Foundation, a directed fund under the Linux Foundation.</p>
+<p class="note">Start with reading rules. Allow payments once you have watched it work.</p>
+<h2>Questions</h2>
+<h3>Is MCP tied to one AI vendor?</h3><p>No. It is an open standard supported by a range of products.</p>
+<h3>Is it safe by default?</h3><p>A protocol is not a safety guarantee. Safety depends on the server, its permissions and your review.</p>
+<h3>Does the connector send my key anywhere?</h3><p>It uses the key to sign transactions locally and sends only signed transactions to the network endpoint.</p>
+<h3>Do I need MCP to use a vault?</h3><p>No. The app and any program calling the contract work without it.</p>
+<p class="note">Also in the app: <a href="https://loomgate.run/#/guides/mcp-basics">https://loomgate.run/#/guides/mcp-basics</a></p>
+</main>
+<footer><a href="/docs/">All docs</a><a href="https://github.com/Loomgateai/Loomgate/releases">Releases</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Loomgateai/Loomgate/blob/main/contracts/LoomgateVault.sol">Contract source</a><a href="https://loomgate.run/#/privacy">Privacy</a><br>
+The vault contracts have not had an independent security audit. Start with small amounts.</footer>
+</body>
+</html>
